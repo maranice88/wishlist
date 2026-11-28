@@ -1,0 +1,140 @@
+// End-to-end tests of the API against an in-memory DynamoDB (dynalite).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { DynamoDBClient, CreateTableCommand } from '@aws-sdk/client-dynamodb';
+
+const require = createRequire(import.meta.url);
+const dynalite = require('dynalite');
+let server: any;
+let handler: (ev: any) => Promise<any>;
+const sentCodes: Record<string, string> = {};
+
+before(async () => {
+  server = dynalite({ createTableMs: 0 });
+  await new Promise<void>((r) => server.listen(4599, r));
+  Object.assign(process.env, {
+    DYNAMODB_ENDPOINT: 'http://localhost:4599', TABLE_NAME: 'wishlist', PHOTOS_BUCKET: 'b', JWT_SECRET: 'test-secret',
+    ADMIN_EMAILS: 'maran@example.com', DEV_LOG_CODES: '1', APP_URL: 'https://x.test',
+  });
+  const c = new DynamoDBClient({ endpoint: 'http://localhost:4599', region: 'local', credentials: { accessKeyId: 'x', secretAccessKey: 'x' } });
+  await c.send(new CreateTableCommand({
+    TableName: 'wishlist', BillingMode: 'PAY_PER_REQUEST',
+    AttributeDefinitions: [{ AttributeName: 'pk', AttributeType: 'S' }, { AttributeName: 'sk', AttributeType: 'S' }],
+    KeySchema: [{ AttributeName: 'pk', KeyType: 'HASH' }, { AttributeName: 'sk', KeyType: 'RANGE' }],
+  }));
+  const orig = console.log;
+  console.log = (...a: any[]) => {
+    const m = typeof a[0] === 'string' && a[0].match(/"to":"([^"]+)".*Your login code: (\d{6})/);
+    if (m) sentCodes[m[1]] = m[2]; else orig(...a);
+  };
+  ({ handler } = await import('../src/handler.ts'));
+});
+after(() => server.close());
+
+async function call(method: string, path: string, body?: unknown, token?: string, query?: Record<string, string>) {
+  const r = await handler({
+    rawPath: path, requestContext: { http: { method } }, headers: token ? { authorization: `Bearer ${token}` } : {},
+    body: body ? JSON.stringify(body) : undefined, queryStringParameters: query,
+  });
+  return { status: r.statusCode as number, body: JSON.parse(r.body) };
+}
+async function login(email: string, name: string) {
+  assert.equal((await call('POST', '/api/auth/start', { email, name })).status, 200);
+  const r = await call('POST', '/api/auth/verify', { email, code: sentCodes[email] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  return r.body.token as string;
+}
+
+let admin = '', priya = '', anil = '', stranger = '', eventId = '', invite = '', itemId = '', platesId = '';
+
+test('login with email code', async () => {
+  admin = await login('maran@example.com', 'Maran');
+  const me = await call('GET', '/api/me', undefined, admin);
+  assert.equal(me.body.user.isAdmin, true);
+  // wrong code is rejected, and code can only be used once
+  await call('POST', '/api/auth/start', { email: 'x@example.com', name: 'X' });
+  assert.equal((await call('POST', '/api/auth/verify', { email: 'x@example.com', code: '000000' === sentCodes['x@example.com'] ? '111111' : '000000' })).status, 400);
+  assert.equal((await call('POST', '/api/auth/verify', { email: 'x@example.com', code: sentCodes['x@example.com'] })).status, 200);
+  assert.equal((await call('POST', '/api/auth/verify', { email: 'x@example.com', code: sentCodes['x@example.com'] })).status, 400);
+  assert.equal((await call('GET', '/api/me', undefined, 'bad.token.here')).status, 401);
+});
+
+test('admin creates event; guests join via invite', async () => {
+  priya = await login('priya@example.com', 'Priya');
+  anil = await login('anil@example.com', 'Anil');
+  stranger = await login('stranger@example.com', 'Stranger');
+  assert.equal((await call('POST', '/api/events', { title: 'Our new home', type: 'housewarming' }, priya)).status, 403);
+  const ev = await call('POST', '/api/events', { title: 'Our new home', type: 'housewarming', address: 'Street 1' }, admin);
+  assert.equal(ev.status, 200);
+  eventId = ev.body.event.id; invite = ev.body.event.inviteCode;
+  assert.equal((await call('GET', `/api/invite/${invite}`)).body.event.title, 'Our new home');
+  for (const t of [priya, anil]) assert.equal((await call('POST', '/api/join', { inviteCode: invite }, t)).status, 200);
+  assert.equal((await call('GET', `/api/events/${eventId}`, undefined, stranger)).status, 403);
+  const g = await call('GET', `/api/events/${eventId}`, undefined, priya);
+  assert.equal(g.status, 200);
+  assert.equal(g.body.event.address, undefined, 'guests do not get admin fields');
+});
+
+test('admin adds items and stores; guests cannot', async () => {
+  const a = await call('POST', `/api/events/${eventId}/items`, { name: 'Espresso machine', room: 'Kitchen', price: 'CHF 349', links: [{ url: 'https://www.galaxus.ch/x' }] }, admin);
+  assert.equal(a.status, 200, JSON.stringify(a.body)); itemId = a.body.item.id;
+  assert.equal(a.body.item.links[0].label, 'galaxus.ch');
+  const p = await call('POST', `/api/events/${eventId}/items`, { name: 'Dinner plates', room: 'Kitchen', qty: 12 }, admin);
+  platesId = p.body.item.id;
+  assert.equal((await call('POST', `/api/events/${eventId}/items`, { name: 'Hack' }, priya)).status, 403);
+  assert.equal((await call('POST', `/api/events/${eventId}/stores`, { name: 'IKEA', url: 'https://www.ikea.com/ch' }, admin)).status, 200);
+  assert.equal((await call('POST', `/api/events/${eventId}/stores`, { name: 'Bad', url: 'javascript:alert(1)' }, admin)).status, 400);
+});
+
+test('two guests claiming the same item at once: exactly one wins', async () => {
+  const [r1, r2] = await Promise.all([
+    call('POST', `/api/events/${eventId}/items/${itemId}/claim`, {}, priya),
+    call('POST', `/api/events/${eventId}/items/${itemId}/claim`, {}, anil),
+  ]);
+  const statuses = [r1.status, r2.status].sort();
+  assert.deepEqual(statuses, [200, 409]);
+  const winner = r1.status === 200 ? priya : anil;
+  const loser = r1.status === 200 ? anil : priya;
+  const lv = await call('GET', `/api/events/${eventId}`, undefined, loser);
+  const it = lv.body.items.find((i: any) => i.id === itemId);
+  assert.equal(it.remaining, 0); assert.equal(it.mine, 0); assert.equal(it.claimers, undefined);
+  // loser cannot unclaim; winner can, then it is free again
+  assert.equal((await call('DELETE', `/api/events/${eventId}/items/${itemId}/claim`, undefined, loser)).status, 400);
+  assert.equal((await call('DELETE', `/api/events/${eventId}/items/${itemId}/claim`, undefined, winner)).status, 200);
+  assert.equal((await call('POST', `/api/events/${eventId}/items/${itemId}/claim`, {}, loser)).status, 200);
+});
+
+test('quantity items can be shared and never over-claimed', async () => {
+  assert.equal((await call('POST', `/api/events/${eventId}/items/${platesId}/claim`, { qty: 8 }, priya)).status, 200);
+  assert.equal((await call('POST', `/api/events/${eventId}/items/${platesId}/claim`, { qty: 5 }, anil)).status, 409);
+  assert.equal((await call('POST', `/api/events/${eventId}/items/${platesId}/claim`, { qty: 4 }, anil)).status, 200);
+  const v = await call('GET', `/api/events/${eventId}`, undefined, anil);
+  const it = v.body.items.find((i: any) => i.id === platesId);
+  assert.equal(it.remaining, 0); assert.equal(it.mine, 4);
+  // admin cannot lower qty below what is claimed
+  assert.equal((await call('PUT', `/api/events/${eventId}/items/${platesId}`, { qty: 6 }, admin)).status, 400);
+  assert.equal((await call('DELETE', `/api/events/${eventId}/items/${platesId}/claim`, undefined, anil, { qty: '2' })).status, 200);
+  const v2 = await call('GET', `/api/events/${eventId}`, undefined, anil);
+  assert.equal(v2.body.items.find((i: any) => i.id === platesId).mine, 2);
+});
+
+test('surprise mode hides who picked what from the owner until switched off', async () => {
+  let a = await call('GET', `/api/events/${eventId}`, undefined, admin);
+  assert.equal(a.body.items[0].claimers, undefined);
+  await call('POST', `/api/events/${eventId}/vouchers`, { store: 'IKEA', amount: 'CHF 100', message: 'Congrats!' }, priya);
+  let d = await call('GET', `/api/events/${eventId}/admin`, undefined, admin);
+  assert.equal(d.body.vouchers[0].name, undefined);
+  assert.equal(d.body.guests.length, 2);
+  await call('PATCH', `/api/events/${eventId}`, { showClaimers: true }, admin);
+  a = await call('GET', `/api/events/${eventId}`, undefined, admin);
+  assert.ok(a.body.items.some((i: any) => i.claimers?.length));
+  d = await call('GET', `/api/events/${eventId}/admin`, undefined, admin);
+  assert.equal(d.body.vouchers[0].name, 'Priya');
+});
+
+test('splash photos must belong to the event', async () => {
+  assert.equal((await call('PATCH', `/api/events/${eventId}`, { splashPhotos: ['/photos/otherevent/x.jpg'] }, admin)).status, 400);
+  const ok = await call('PATCH', `/api/events/${eventId}`, { splashPhotos: [`/photos/${eventId}/a.jpg`] }, admin);
+  assert.deepEqual(ok.body.event.splashPhotos, [`/photos/${eventId}/a.jpg`]);
+});

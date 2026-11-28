@@ -1,0 +1,45 @@
+# Optional: deploy on every push to main.
+# Set these in GitHub → Settings → Secrets and variables → Actions → Variables:
+#   AWS_ROLE_ARN (bootstrap output deploy_role_arn), TF_STATE_BUCKET (bootstrap output state_bucket),
+#   ADMIN_EMAILS (comma separated), FROM_EMAIL
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+concurrency: deploy
+jobs:
+  deploy:
+    if: vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: eu-central-2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-central-2
+      - name: Write backend config and variables
+        run: |
+          cat > infra/app/backend.hcl <<EOF
+          bucket       = "${{ vars.TF_STATE_BUCKET }}"
+          key          = "app/terraform.tfstate"
+          region       = "eu-central-2"
+          use_lockfile = true
+          encrypt      = true
+          EOF
+          echo "TF_VAR_admin_emails=$(echo '${{ vars.ADMIN_EMAILS }}' | jq -Rc 'split(",") | map(gsub("^\\s+|\\s+$";""))')" >> "$GITHUB_ENV"
+          echo "TF_VAR_from_email=${{ vars.FROM_EMAIL }}" >> "$GITHUB_ENV"
+      - name: Deploy
+        run: AUTO_APPROVE=1 ./scripts/deploy.sh

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+*.zip
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl.bak
+.env
+.env.*
+!.env.example
+.DS_Store
+infra/app/backend.hcl
+infra/app/terraform.tfvars
+infra/app/build/

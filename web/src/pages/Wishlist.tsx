@@ -1,0 +1,114 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { api, getUser, type EventData, type Item } from '../api';
+import { ErrorNote, IconCheck, IconGift, IconHome, IconSettings, Loading, Screen, Thumb } from '../ui';
+
+export function useEventData(eventId?: string) {
+  const [data, setData] = useState<EventData | null>(null);
+  const [error, setError] = useState('');
+  const load = useCallback(() => {
+    if (!eventId) return;
+    api<EventData>('GET', `/events/${eventId}`).then(setData).catch((e) => setError(e.message));
+  }, [eventId]);
+  useEffect(() => {
+    load();
+    // keep "Already picked" fresh while the page is open
+    const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 20000);
+    return () => clearInterval(t);
+  }, [load]);
+  return { data, setData, error, setError, reload: load };
+}
+
+export async function claim(eventId: string, item: Item, qty: number): Promise<Item> {
+  return (await api<{ item: Item }>('POST', `/events/${eventId}/items/${item.id}/claim`, { qty })).item;
+}
+export async function unclaim(eventId: string, item: Item): Promise<Item> {
+  return (await api<{ item: Item }>('DELETE', `/events/${eventId}/items/${item.id}/claim`)).item;
+}
+
+export default function Wishlist() {
+  const { eventId } = useParams();
+  const { data, setData, error, setError, reload } = useEventData(eventId);
+  const [room, setRoom] = useState('All');
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [busy, setBusy] = useState('');
+  const user = getUser();
+
+  const rooms = useMemo(() => ['All', ...Array.from(new Set((data?.items || []).map((i) => i.room)))], [data]);
+  if (error && !data) return <Screen className="pad"><ErrorNote error={error} /><Link to="/">Back</Link></Screen>;
+  if (!data) return <Loading />;
+
+  const items = data.items.filter((i) => (room === 'All' || i.room === room) && (!onlyMine || i.mine > 0));
+  const pct = data.stats.totalQty ? Math.round((data.stats.claimedQty / data.stats.totalQty) * 100) : 0;
+
+  async function toggle(item: Item) {
+    setBusy(item.id); setError('');
+    try {
+      const updated = item.mine > 0 ? await unclaim(eventId!, item) : await claim(eventId!, item, item.qty > 1 ? Math.min(1, item.remaining) : 1);
+      setData((d) => d && { ...d, items: d.items.map((i) => (i.id === updated.id ? { ...i, ...updated } : i)) });
+      reload();
+    } catch (e) { setError((e as Error).message); reload(); } finally { setBusy(''); }
+  }
+
+  return (
+    <Screen>
+      <div className="top">
+        <div className="row between">
+          <div>
+            <p className="small muted" style={{ margin: 0 }}>Hi {user?.name}</p>
+            <h1 style={{ fontSize: 26, marginTop: 2 }}>{data.event.title}</h1>
+          </div>
+          {data.canManage && <Link to={`/admin/e/${eventId}`} className="round-btn" aria-label="Manage list"><IconSettings size={20} /></Link>}
+        </div>
+        <div className="card stack" style={{ gap: 8 }}>
+          <div className="row between small"><b>{data.stats.claimedQty} of {data.stats.totalQty} picked</b><span className="muted">Your picks: {data.stats.mine}</span></div>
+          <div className="progress"><div style={{ width: `${pct}%` }} /></div>
+        </div>
+        {rooms.length > 2 && (
+          <div className="chips">
+            {rooms.map((r) => <button key={r} className={`chip ${room === r ? 'on' : ''}`} onClick={() => setRoom(r)}>{r}</button>)}
+          </div>
+        )}
+        <ErrorNote error={error} />
+      </div>
+
+      <div className="list grow">
+        {items.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 24 }}>{onlyMine ? "You haven't picked anything yet." : 'Nothing here yet.'}</p>}
+        {items.map((it) => {
+          const taken = it.remaining === 0 && it.mine === 0;
+          const meta = taken ? 'Already picked'
+            : it.mine > 0 ? `${it.price ? it.price + ' · ' : ''}${it.qty > 1 ? `You picked ${it.mine}` : 'Picked by you'}`
+            : it.qty > 1 ? `${it.price ? it.price + ' · ' : ''}${it.remaining} of ${it.qty} left` : it.price;
+          return (
+            <div key={it.id} className={`item ${taken ? 'taken' : ''}`}>
+              <Link to={`/e/${eventId}/item/${it.id}`} aria-label={it.name}><Thumb src={it.image} seed={it.id} /></Link>
+              <div className="info">
+                <span className="eyebrow">{it.room}</span>
+                <Link to={`/e/${eventId}/item/${it.id}`} className="name">{it.name}</Link>
+                <span className="small muted">{meta}</span>
+              </div>
+              {it.qty > 1 && it.mine === 0 && !taken
+                ? <Link to={`/e/${eventId}/item/${it.id}`} className="pick" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>Pick</Link>
+                : <button className={`pick ${taken ? 'taken' : it.mine > 0 ? 'mine' : ''}`} disabled={taken || busy === it.id} onClick={() => toggle(it)}>
+                    {taken ? 'Taken' : busy === it.id ? '…' : it.mine > 0 ? 'Undo' : 'Pick'}
+                  </button>}
+            </div>
+          );
+        })}
+        {data.stores.length > 0 && (
+          <Link to={`/e/${eventId}/vouchers`} className="dashed" style={{ marginTop: 6 }}>
+            <IconGift size={24} style={{ color: 'var(--green)' }} />
+            <span className="grow" style={{ fontSize: 14 }}><b>Can't find something?</b><br /><span className="muted">Send a gift voucher instead</span></span>
+            <span aria-hidden="true" className="muted">›</span>
+          </Link>
+        )}
+      </div>
+
+      <nav className="tabbar">
+        <button className={!onlyMine ? 'on' : ''} onClick={() => setOnlyMine(false)}><IconHome />Wishlist</button>
+        {data.stores.length > 0 && <Link to={`/e/${eventId}/vouchers`}><IconGift />Vouchers</Link>}
+        <button className={onlyMine ? 'on' : ''} onClick={() => setOnlyMine(true)}><IconCheck />My picks</button>
+      </nav>
+    </Screen>
+  );
+}
