@@ -35,13 +35,11 @@ Guests never receive other people's names. Owners get names only when `showClaim
 - Local run: `cd api && ADMIN_EMAILS=me@x.com npm run dev` + `cd web && VITE_BACKEND=http://localhost:8787 npm run dev`.
 - Deploy: `AWS_PROFILE=wishlist ./scripts/deploy.sh` (needs `infra/app/backend.hcl` from bootstrap and `infra/app/terraform.tfvars`).
 
-## First deploy checklist (not yet done as of this commit)
-1. `aws sts get-caller-identity` works with the user's profile.
-2. `cd infra/bootstrap && terraform init && terraform apply`.
-3. Create `infra/app/terraform.tfvars` from the example. Ask the user for admin emails + sender email.
-4. `./scripts/deploy.sh`. Terraform was written without being able to run `terraform validate`, so run
-   `terraform -chdir=infra/app init -backend-config=backend.hcl && terraform -chdir=infra/app validate` first and fix anything it reports.
-5. The user clicks the SES verification email, and requests SES production access (Stockholm) so guests can receive codes.
+## Deployment status
+First deploy done 2026-11-28: app at https://d2lnkwidm6ojnt.cloudfront.net, Stockholm, state in the bootstrap bucket.
+SES sender verified; SES still in sandbox until production access is granted (only verified addresses receive codes).
+Redeploy: `AWS_PROFILE=wishlist ./scripts/deploy.sh` (asks before `terraform apply`; `AUTO_APPROVE=1` skips).
+Note: the IAM user is limited by an org SCP (e.g. no `account:*`, `ses:GetAccount` works in eu-north-1 only).
 
 ## Conventions
 - Keep the Lambda dependency-free apart from the AWS SDK (bundled by esbuild into `api/dist/index.mjs`).
