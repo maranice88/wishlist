@@ -15,6 +15,8 @@ export interface EventData {
   stats: { totalQty: number; claimedQty: number; mine: number };
 }
 
+import { getLang, t } from './i18n';
+
 const TOKEN = 'wl.token';
 const USER = 'wl.user';
 
@@ -41,7 +43,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
   const token = storage()?.getItem(TOKEN);
   const res = await fetch(`/api${path}`, {
     method,
-    headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: { 'x-lang': getLang(), ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
@@ -51,7 +53,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
       location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
     }
   }
-  if (!res.ok) throw new ApiError(res.status, data.error || `Request failed (${res.status})`);
+  if (!res.ok) throw new ApiError(res.status, data.error || t('requestFailed', { status: res.status }));
   return data as T;
 }
 
@@ -63,6 +65,6 @@ export async function uploadPhoto(eventId: string, file: File): Promise<string> 
   Object.entries(upload.fields).forEach(([k, v]) => form.append(k, v));
   form.append('file', file);
   const res = await fetch(upload.url, { method: 'POST', body: form });
-  if (!res.ok) throw new ApiError(res.status, 'Photo upload failed — max 15 MB, JPG/PNG/WebP/HEIC');
+  if (!res.ok) throw new ApiError(res.status, t('uploadFailed'));
   return url;
 }

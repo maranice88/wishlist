@@ -18,6 +18,12 @@ React 19 + Vite + react-router 7, plain CSS, no UI library. Keep it that way.
   (`secondary`, `ghost`, `sm`), `chip` (`on`), `dashed`, `round-btn`. Colours via CSS variables (`--green` #2F6B4F, `--ink`,
   `--line`); fonts Inter (body) + Space Grotesk (headings). Mobile-first: most guests open it on a phone.
 
+## Text and languages
+No hard-coded UI strings. Use `const t = useT()` (from `src/i18n.ts`) and `t('page.key', { vars })`; add the key to **both**
+the `en` and `de` dictionaries in `src/i18n.ts` (German: Swiss spelling without ß, informal "du"). Module-level constants
+that need text become functions called at render time (see `SUGGESTED()` in AdminEvent). `LangSwitch` from `ui.tsx` is the
+EN/DE toggle (Login, Home, Wishlist header).
+
 ## Pattern for a page
 ```tsx
 const { eventId } = useParams();

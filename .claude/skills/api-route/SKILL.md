@@ -29,6 +29,12 @@ route('POST', '/api/events/:eventId/things', true, async ({ me, params, body }) 
   and respect `showClaimers` (surprise mode).
 - Photo keys must start with `photos/<eventId>/`. Emails go through `sendEmail`/`notify` (SES; printed locally).
 
+## Messages and emails
+Keep error messages in English in the code and add a German translation in `src/i18n.ts` (`exact` map, or `patterns` for
+messages with numbers). The handler translates on the way out using the `x-lang` header (`lang` is on the route context).
+Emails go through `mail.*` in `src/i18n.ts` with the recipient's language: the request language for the login code,
+`ownerLang(email)` for owner notifications.
+
 ## Test it
 `api/test/api.test.ts` runs the real handler against dynalite. Add a `test()` that uses `call(method, path, body, token)`
 and `login(email, name)`; tokens for `admin`, `priya`, `anil`, `stranger` already exist from earlier tests. Assert both the

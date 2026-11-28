@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, getUser, type EventData, type Item } from '../api';
-import { ErrorNote, IconCheck, IconGift, IconHome, IconSettings, Loading, Screen, Thumb } from '../ui';
+import { ErrorNote, IconCheck, IconGift, IconHome, IconSettings, LangSwitch, Loading, Screen, Thumb } from '../ui';
+import { useT } from '../i18n';
 
 export function useEventData(eventId?: string) {
   const [data, setData] = useState<EventData | null>(null);
@@ -33,9 +34,10 @@ export default function Wishlist() {
   const [onlyMine, setOnlyMine] = useState(false);
   const [busy, setBusy] = useState('');
   const user = getUser();
+  const t = useT();
 
   const rooms = useMemo(() => ['All', ...Array.from(new Set((data?.items || []).map((i) => i.room)))], [data]);
-  if (error && !data) return <Screen className="pad"><ErrorNote error={error} /><Link to="/">Back</Link></Screen>;
+  if (error && !data) return <Screen className="pad"><ErrorNote error={error} /><Link to="/">{t('back')}</Link></Screen>;
   if (!data) return <Loading />;
 
   const items = data.items.filter((i) => (room === 'All' || i.room === room) && (!onlyMine || i.mine > 0));
@@ -55,30 +57,33 @@ export default function Wishlist() {
       <div className="top">
         <div className="row between">
           <div>
-            <p className="small muted" style={{ margin: 0 }}>Hi {user?.name}</p>
+            <p className="small muted" style={{ margin: 0 }}>{t('hi', { name: user?.name || '' })}</p>
             <h1 style={{ fontSize: 26, marginTop: 2 }}>{data.event.title}</h1>
           </div>
-          {data.canManage && <Link to={`/admin/e/${eventId}`} className="round-btn" aria-label="Manage list"><IconSettings size={20} /></Link>}
+          <div className="row" style={{ gap: 8 }}>
+            <LangSwitch />
+            {data.canManage && <Link to={`/admin/e/${eventId}`} className="round-btn" aria-label={t('wl.manage')}><IconSettings size={20} /></Link>}
+          </div>
         </div>
         <div className="card stack" style={{ gap: 8 }}>
-          <div className="row between small"><b>{data.stats.claimedQty} of {data.stats.totalQty} picked</b><span className="muted">Your picks: {data.stats.mine}</span></div>
+          <div className="row between small"><b>{t('wl.picked', { claimed: data.stats.claimedQty, total: data.stats.totalQty })}</b><span className="muted">{t('wl.yourPicks', { n: data.stats.mine })}</span></div>
           <div className="progress"><div style={{ width: `${pct}%` }} /></div>
         </div>
         {rooms.length > 2 && (
           <div className="chips">
-            {rooms.map((r) => <button key={r} className={`chip ${room === r ? 'on' : ''}`} onClick={() => setRoom(r)}>{r}</button>)}
+            {rooms.map((r) => <button key={r} className={`chip ${room === r ? 'on' : ''}`} onClick={() => setRoom(r)}>{r === 'All' ? t('wl.all') : r}</button>)}
           </div>
         )}
         <ErrorNote error={error} />
       </div>
 
       <div className="list grow">
-        {items.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 24 }}>{onlyMine ? "You haven't picked anything yet." : 'Nothing here yet.'}</p>}
+        {items.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 24 }}>{onlyMine ? t('wl.emptyMine') : t('wl.empty')}</p>}
         {items.map((it) => {
           const taken = it.remaining === 0 && it.mine === 0;
-          const meta = taken ? 'Already picked'
-            : it.mine > 0 ? `${it.price ? it.price + ' · ' : ''}${it.qty > 1 ? `You picked ${it.mine}` : 'Picked by you'}`
-            : it.qty > 1 ? `${it.price ? it.price + ' · ' : ''}${it.remaining} of ${it.qty} left` : it.price;
+          const meta = taken ? t('wl.alreadyPicked')
+            : it.mine > 0 ? `${it.price ? it.price + ' · ' : ''}${it.qty > 1 ? t('wl.youPicked', { n: it.mine }) : t('wl.pickedByYou')}`
+            : it.qty > 1 ? `${it.price ? it.price + ' · ' : ''}${t('wl.left', { remaining: it.remaining, qty: it.qty })}` : it.price;
           return (
             <div key={it.id} className={`item ${taken ? 'taken' : ''}`}>
               <Link to={`/e/${eventId}/item/${it.id}`} aria-label={it.name}><Thumb src={it.image} seed={it.id} /></Link>
@@ -88,9 +93,9 @@ export default function Wishlist() {
                 <span className="small muted">{meta}</span>
               </div>
               {it.qty > 1 && it.mine === 0 && !taken
-                ? <Link to={`/e/${eventId}/item/${it.id}`} className="pick" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>Pick</Link>
+                ? <Link to={`/e/${eventId}/item/${it.id}`} className="pick" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('wl.pick')}</Link>
                 : <button className={`pick ${taken ? 'taken' : it.mine > 0 ? 'mine' : ''}`} disabled={taken || busy === it.id} onClick={() => toggle(it)}>
-                    {taken ? 'Taken' : busy === it.id ? '…' : it.mine > 0 ? 'Undo' : 'Pick'}
+                    {taken ? t('wl.taken') : busy === it.id ? '…' : it.mine > 0 ? t('wl.undo') : t('wl.pick')}
                   </button>}
             </div>
           );
@@ -98,16 +103,16 @@ export default function Wishlist() {
         {data.stores.length > 0 && (
           <Link to={`/e/${eventId}/vouchers`} className="dashed" style={{ marginTop: 6 }}>
             <IconGift size={24} style={{ color: 'var(--green)' }} />
-            <span className="grow" style={{ fontSize: 14 }}><b>Can't find something?</b><br /><span className="muted">Send a gift voucher instead</span></span>
+            <span className="grow" style={{ fontSize: 14 }}><b>{t('wl.cantFind')}</b><br /><span className="muted">{t('wl.voucherInstead')}</span></span>
             <span aria-hidden="true" className="muted">›</span>
           </Link>
         )}
       </div>
 
       <nav className="tabbar">
-        <button className={!onlyMine ? 'on' : ''} onClick={() => setOnlyMine(false)}><IconHome />Wishlist</button>
-        {data.stores.length > 0 && <Link to={`/e/${eventId}/vouchers`}><IconGift />Vouchers</Link>}
-        <button className={onlyMine ? 'on' : ''} onClick={() => setOnlyMine(true)}><IconCheck />My picks</button>
+        <button className={!onlyMine ? 'on' : ''} onClick={() => setOnlyMine(false)}><IconHome />{t('wl.tabList')}</button>
+        {data.stores.length > 0 && <Link to={`/e/${eventId}/vouchers`}><IconGift />{t('wl.tabVouchers')}</Link>}
+        <button className={onlyMine ? 'on' : ''} onClick={() => setOnlyMine(true)}><IconCheck />{t('wl.tabMine')}</button>
       </nav>
     </Screen>
   );

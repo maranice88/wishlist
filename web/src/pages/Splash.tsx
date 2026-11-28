@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, getUser, type EventData } from '../api';
 import { IconGift } from '../ui';
+import { useT } from '../i18n';
 
 // Welcome screen in the style of an iOS onboarding sheet: the first host photo sharpens out of a blur,
 // the second glides out from behind it, then the copy, three "how it works" rows and the button rise in.
@@ -13,6 +14,7 @@ export default function Splash() {
   const { eventId } = useParams();
   const [data, setData] = useState<EventData | null>(null);
   const user = getUser();
+  const t = useT();
   useEffect(() => { api<EventData>('GET', `/events/${eventId}`).then(setData).catch(() => {}); }, [eventId]);
 
   const event = data?.event;
@@ -23,7 +25,7 @@ export default function Splash() {
 
   return (
     <div className="screen onboard">
-      <div className="ob-bar"><Link to={`/e/${eventId}`} className="ob-skip">Skip</Link></div>
+      <div className="ob-bar"><Link to={`/e/${eventId}`} className="ob-skip">{t('splash.skip')}</Link></div>
 
       <div className={`ob-hero ${p2 ? 'two' : 'one'}`} aria-label="Photos of the hosts">
         <div className="ob-avatar a1">{p1 ? <img src={p1} alt="" /> : <Silhouette />}</div>
@@ -32,18 +34,18 @@ export default function Splash() {
         {p2 && <div className="ob-badge" aria-hidden="true">🎉</div>}
       </div>
 
-      <div className="ob-eyebrow">Surprise{first ? `, ${first}` : ''}</div>
-      <h1 className="ob-title">{event?.title || 'Our new home'}</h1>
-      <p className="ob-sub">{event?.welcome || 'You’re invited to help turn it into a home. Pick something from the list, or send a voucher.'}</p>
+      <div className="ob-eyebrow">{first ? t('splash.surpriseName', { name: first }) : t('splash.surprise')}</div>
+      <h1 className="ob-title">{event?.title || t('splash.defaultTitle')}</h1>
+      <p className="ob-sub">{event?.welcome || t('splash.defaultSub')}</p>
 
       <div className="ob-rows">
-        <div className="ob-row"><div className="ob-ico"><IconGift size={20} /></div><div><b>Pick a gift</b><span>Choose anything from the list. It’s reserved for you right away.</span></div></div>
-        <div className="ob-row"><div className="ob-ico"><IconLock /></div><div><b>No double gifts</b><span>Once picked, an item is locked so nobody else buys the same.</span></div></div>
-        {hasVouchers && <div className="ob-row"><div className="ob-ico"><IconCard /></div><div><b>Or send a voucher</b><span>Prefer a gift card? Pick a store and let them know.</span></div></div>}
+        <div className="ob-row"><div className="ob-ico"><IconGift size={20} /></div><div><b>{t('splash.r1')}</b><span>{t('splash.r1s')}</span></div></div>
+        <div className="ob-row"><div className="ob-ico"><IconLock /></div><div><b>{t('splash.r2')}</b><span>{t('splash.r2s')}</span></div></div>
+        {hasVouchers && <div className="ob-row"><div className="ob-ico"><IconCard /></div><div><b>{t('splash.r3')}</b><span>{t('splash.r3s')}</span></div></div>}
       </div>
 
       <div className="ob-foot">
-        <Link to={`/e/${eventId}`} className="btn block ob-cta">Continue</Link>
+        <Link to={`/e/${eventId}`} className="btn block ob-cta">{t('splash.continue')}</Link>
       </div>
     </div>
   );

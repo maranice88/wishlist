@@ -45,3 +45,7 @@ Note: the IAM user is limited by an org SCP (e.g. no `account:*`, `ses:GetAccoun
 - Keep the Lambda dependency-free apart from the AWS SDK (bundled by esbuild into `api/dist/index.mjs`).
 - Validate every input in the handler (`str`, `int`, `httpUrl` helpers). Photo keys must start with `photos/<eventId>/`.
 - No secrets in the repo. `backend.hcl` and `terraform.tfvars` are gitignored.
+- Two languages, EN + DE (Swiss spelling, informal "du"). Every UI string goes through `t('key')` from `web/src/i18n.ts`
+  (both dictionaries live there; add a key to both). The client sends `x-lang`; the API keeps English messages in code and
+  translates them in `api/src/i18n.ts` (`translateError`, add new messages there) and picks email templates (`mail.*`) by the
+  user's language stored on `USER#email PROFILE.lang`.

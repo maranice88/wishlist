@@ -25,16 +25,17 @@ before(async () => {
   }));
   const orig = console.log;
   console.log = (...a: any[]) => {
-    const m = typeof a[0] === 'string' && a[0].match(/"to":"([^"]+)".*Your login code: (\d{6})/);
+    const m = typeof a[0] === 'string' && a[0].match(/"to":"([^"]+)".*(?:Your login code|Dein Anmeldecode): (\d{6})/);
     if (m) sentCodes[m[1]] = m[2]; else orig(...a);
   };
   ({ handler } = await import('../src/handler.ts'));
 });
 after(() => server.close());
 
+let lang = 'en';
 async function call(method: string, path: string, body?: unknown, token?: string, query?: Record<string, string>) {
   const r = await handler({
-    rawPath: path, requestContext: { http: { method } }, headers: token ? { authorization: `Bearer ${token}` } : {},
+    rawPath: path, requestContext: { http: { method } }, headers: { 'x-lang': lang, ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined, queryStringParameters: query,
   });
   return { status: r.statusCode as number, body: JSON.parse(r.body) };
@@ -137,4 +138,26 @@ test('splash photos must belong to the event', async () => {
   assert.equal((await call('PATCH', `/api/events/${eventId}`, { splashPhotos: ['/photos/otherevent/x.jpg'] }, admin)).status, 400);
   const ok = await call('PATCH', `/api/events/${eventId}`, { splashPhotos: [`/photos/${eventId}/a.jpg`] }, admin);
   assert.deepEqual(ok.body.event.splashPhotos, [`/photos/${eventId}/a.jpg`]);
+});
+
+test('German: code email, error messages and owner notification follow the language', async () => {
+  const logs: string[] = [];
+  const orig = console.log;
+  console.log = (...a: any[]) => { if (typeof a[0] === 'string') logs.push(a[0]); orig(...a); }; // orig also captures the code
+  try {
+    lang = 'de';
+    assert.equal((await call('POST', '/api/auth/start', { email: 'heidi@example.com', name: 'Heidi' })).status, 200);
+    assert.ok(logs.some((l) => l.includes('Dein Anmeldecode')), 'login code email is German');
+    const wrong = await call('POST', '/api/auth/verify', { email: 'heidi@example.com', code: '000000' === sentCodes['heidi@example.com'] ? '111111' : '000000' });
+    assert.equal(wrong.body.error, 'Dieser Code stimmt nicht');
+    const heidi = (await call('POST', '/api/auth/verify', { email: 'heidi@example.com', code: sentCodes['heidi@example.com'] })).body.token;
+    assert.equal((await call('GET', '/api/events/nope', undefined, heidi)).body.error, 'Liste nicht gefunden');
+    assert.equal((await call('GET', '/api/me')).body.error, 'Bitte melde dich an');
+    // the admin logged in in English earlier, so the pick notification to the owner stays English even when the guest uses German
+    await call('POST', '/api/join', { inviteCode: invite }, heidi);
+    logs.length = 0;
+    const r = await call('POST', `/api/events/${eventId}/items`, { name: 'Kettle', qty: 1 }, admin);
+    await call('POST', `/api/events/${eventId}/items/${r.body.item.id}/claim`, { qty: 1 }, heidi);
+    assert.ok(logs.some((l) => l.includes('was picked')), 'owner notification uses the owner language');
+  } finally { console.log = orig; lang = 'en'; }
 });

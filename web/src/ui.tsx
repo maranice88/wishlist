@@ -1,5 +1,6 @@
 import type { ReactNode, SVGProps } from 'react';
 import { Link } from 'react-router-dom';
+import { setLang, t, useLang } from './i18n';
 
 type P = SVGProps<SVGSVGElement> & { size?: number };
 const base = (size = 22): SVGProps<SVGSVGElement> => ({
@@ -17,8 +18,18 @@ export function Screen({ children, className = '' }: { children: ReactNode; clas
   return <div className={`screen ${className}`}>{children}</div>;
 }
 
-export function BackButton({ to, label = 'Back' }: { to: string; label?: string }) {
-  return <Link to={to} className="round-btn" aria-label={label}><IconBack size={20} /></Link>;
+export function BackButton({ to, label }: { to: string; label?: string }) {
+  return <Link to={to} className="round-btn" aria-label={label || t('back')}><IconBack size={20} /></Link>;
+}
+
+/** EN | DE toggle. */
+export function LangSwitch({ className = '' }: { className?: string }) {
+  const lang = useLang();
+  return (
+    <div className={`lang ${className}`} role="group" aria-label="Language">
+      {(['de', 'en'] as const).map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
+    </div>
+  );
 }
 
 const tints = ['#E9E1D3', '#DCE6E0', '#DDE3EC', '#D9E7D6', '#EFE3DA', '#E8E2D6'];
@@ -35,5 +46,6 @@ export function ErrorNote({ error }: { error: string }) {
 }
 
 export function Loading() {
-  return <div className="loading" role="status">Loading…</div>;
+  useLang();
+  return <div className="loading" role="status">{t('loading')}</div>;
 }

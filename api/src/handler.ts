@@ -7,6 +7,7 @@ import {
   id, sixDigitCode, hashCode, safeEqual, signToken, verifyToken, sendEmail, notify,
 } from './lib.js';
 import { fetchPreview, fetchImage } from './preview.js';
+import { langOf, mail, translateError, type Lang } from './i18n.js';
 
 // ======================= types =======================
 type Role = 'owner' | 'guest';
@@ -27,7 +28,7 @@ const EVENT_TYPES = ['housewarming', 'birthday', 'wedding', 'baby', 'other'];
 const MAX_SPLASH = 4;
 
 // ======================= entry =======================
-type Ctx = { method: string; path: string; params: Record<string, string>; body: any; me: Me | null; ev: APIGatewayProxyEventV2 };
+type Ctx = { method: string; path: string; params: Record<string, string>; body: any; me: Me | null; ev: APIGatewayProxyEventV2; lang: Lang };
 type Handler = (c: Ctx) => Promise<unknown>;
 const routes: { method: string; re: RegExp; keys: string[]; auth: boolean; fn: Handler }[] = [];
 function route(method: string, pattern: string, auth: boolean, fn: Handler) {
@@ -39,6 +40,7 @@ function route(method: string, pattern: string, auth: boolean, fn: Handler) {
 export async function handler(ev: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   const method = ev.requestContext?.http?.method || 'GET';
   const path = (ev.rawPath || '/').replace(/\/+$/, '') || '/';
+  const lang = langOf(ev.headers as Record<string, string | undefined>);
   try {
     for (const r of routes) {
       if (r.method !== method) continue;
@@ -54,15 +56,15 @@ export async function handler(ev: APIGatewayProxyEventV2): Promise<APIGatewayPro
       }
       const me = authUser(ev);
       if (r.auth && !me) throw new HttpError(401, 'Please log in');
-      const out = await r.fn({ method, path, params, body, me, ev });
+      const out = await r.fn({ method, path, params, body, me, ev, lang });
       return json(200, out ?? { ok: true });
     }
-    return json(404, { error: 'Not found' });
+    return json(404, { error: translateError('Not found', lang) });
   } catch (e) {
-    if (e instanceof HttpError) return json(e.status, { error: e.message });
-    if ((e as { name?: string })?.name === 'ConditionalCheckFailedException') return json(409, { error: 'Someone just changed this — please refresh' });
+    if (e instanceof HttpError) return json(e.status, { error: translateError(e.message, lang) });
+    if ((e as { name?: string })?.name === 'ConditionalCheckFailedException') return json(409, { error: translateError('Someone just changed this — please refresh', lang) });
     console.error(e);
-    return json(500, { error: 'Something went wrong' });
+    return json(500, { error: translateError('Something went wrong', lang) });
   }
 }
 function json(statusCode: number, body: unknown): APIGatewayProxyResultV2 {
@@ -146,18 +148,19 @@ function itemView(i: Item, me: Me, manage: boolean, showClaimers: boolean) {
 const sortItems = (a: Item, b: Item) => (b.priority - a.priority) || a.room.localeCompare(b.room) || a.createdAt.localeCompare(b.createdAt);
 
 // ======================= auth =======================
-route('POST', '/api/auth/start', false, async ({ body }) => {
+route('POST', '/api/auth/start', false, async ({ body, lang }) => {
   const email = normEmail(body.email);
   const name = str(body.name, 'name', 60, true);
   const existing = await get<{ sentAt: number }>(`AUTH#${email}`, 'CODE');
   if (existing && Date.now() - existing.sentAt < 30_000) throw new HttpError(429, 'Please wait a few seconds before asking for a new code');
   const code = sixDigitCode();
-  await put({ pk: `AUTH#${email}`, sk: 'CODE', codeHash: hashCode(email, code), attempts: 0, sentAt: Date.now(), name, ttl: Math.floor(Date.now() / 1000) + 600 });
-  await sendEmail(email, `Your login code: ${code}`, `Hi${name ? ' ' + name : ''},\n\nYour login code is ${code}\n\nIt is valid for 10 minutes. If you did not ask for it, you can ignore this email.`);
+  await put({ pk: `AUTH#${email}`, sk: 'CODE', codeHash: hashCode(email, code), attempts: 0, sentAt: Date.now(), name, lang, ttl: Math.floor(Date.now() / 1000) + 600 });
+  const m = mail.code(lang, name, code);
+  await sendEmail(email, m.subject, m.text);
   return { ok: true };
 });
 
-route('POST', '/api/auth/verify', false, async ({ body }) => {
+route('POST', '/api/auth/verify', false, async ({ body, lang }) => {
   const email = normEmail(body.email);
   const code = str(body.code, 'code', 10).replace(/\s/g, '');
   const rec = await get<{ codeHash: string; attempts: number; ttl: number; name: string }>(`AUTH#${email}`, 'CODE');
@@ -170,12 +173,17 @@ route('POST', '/api/auth/verify', false, async ({ body }) => {
   await ddb().send(new DeleteCommand({ TableName: T(), Key: { pk: `AUTH#${email}`, sk: 'CODE' } }));
   const profile = await get<{ name: string }>(`USER#${email}`, 'PROFILE');
   const name = rec.name || profile?.name || email.split('@')[0];
-  await put({ pk: `USER#${email}`, sk: 'PROFILE', email, name, updatedAt: new Date().toISOString() });
+  await put({ pk: `USER#${email}`, sk: 'PROFILE', email, name, lang, updatedAt: new Date().toISOString() });
   const me = { email, name };
   return { token: signToken(email, name), user: { ...me, isAdmin: isAdmin(me) } };
 });
 
 route('GET', '/api/me', true, async ({ me }) => ({ user: { ...me!, isAdmin: isAdmin(me!) } }));
+
+async function ownerLang(email: string): Promise<Lang> {
+  const p = await get<{ lang?: string }>(`USER#${email}`, 'PROFILE');
+  return p?.lang === 'de' ? 'de' : 'en';
+}
 
 // ======================= events =======================
 route('GET', '/api/invite/:code', false, async ({ params }) => {
@@ -340,8 +348,8 @@ route('POST', '/api/events/:eventId/items/:itemId/claim', true, async ({ me, par
     if ((e as { name?: string }).name === 'ConditionalCheckFailedException') throw conflict('Sorry — someone just picked this');
     throw e;
   }
-  const who = event.showClaimers ? me!.name : 'A guest';
-  await notify(event.ownerEmail, `🎁 ${cur.name} was picked`, `${who} picked ${n > 1 ? n + ' × ' : ''}"${cur.name}" from "${event.title}".\n\n${cfg.appUrl}/admin/e/${event.id}`);
+  const m = mail.picked(await ownerLang(event.ownerEmail), event.showClaimers ? me!.name : null, cur.name, n, event.title, `${cfg.appUrl}/admin/e/${event.id}`);
+  await notify(event.ownerEmail, m.subject, m.text);
   return { item: itemView(updated, me!, false, false) };
 });
 
@@ -387,8 +395,8 @@ route('POST', '/api/events/:eventId/vouchers', true, async ({ me, params, body }
     message: str(body.message, 'message', 500, true), email: me!.email, name: me!.name, createdAt: new Date().toISOString(),
   };
   await put({ pk: `EVENT#${event.id}`, sk: `VOUCHER#${v.id}`, ...v });
-  const who = event.showClaimers ? me!.name : 'A guest';
-  await notify(event.ownerEmail, `🎁 Voucher on its way: ${v.amount} ${v.store}`, `${who} sent a ${v.amount} ${v.store} voucher for "${event.title}".${v.message && event.showClaimers ? `\n\nMessage: ${v.message}` : ''}`);
+  const m = mail.voucher(await ownerLang(event.ownerEmail), event.showClaimers ? me!.name : null, v.amount, v.store, event.title, event.showClaimers ? v.message : '');
+  await notify(event.ownerEmail, m.subject, m.text);
   return { ok: true };
 });
 
