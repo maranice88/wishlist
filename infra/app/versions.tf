@@ -14,7 +14,7 @@ provider "aws" {
   default_tags { tags = { Project = var.project } }
 }
 
-# SES is not offered in Zürich (eu-central-2), so emails are sent from Frankfurt.
+# Everything runs in Stockholm (eu-north-1); SES has its own provider alias so it could move independently.
 provider "aws" {
   alias  = "ses"
   region = var.ses_region

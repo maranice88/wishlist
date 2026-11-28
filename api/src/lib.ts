@@ -11,7 +11,7 @@ export const cfg = {
   get jwtSecret() { return need('JWT_SECRET'); },
   get appUrl() { return (process.env.APP_URL || '').replace(/\/$/, ''); },
   get fromEmail() { return process.env.FROM_EMAIL || ''; },
-  get sesRegion() { return process.env.SES_REGION || process.env.AWS_REGION || 'eu-central-1'; },
+  get sesRegion() { return process.env.SES_REGION || process.env.AWS_REGION || 'eu-north-1'; },
   get adminEmails() { return (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean); },
   get devLogCodes() { return process.env.DEV_LOG_CODES === '1'; },
 };

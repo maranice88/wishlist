@@ -4,11 +4,11 @@ variable "project" {
 }
 variable "region" {
   type    = string
-  default = "eu-central-2"
+  default = "eu-north-1"
 }
 variable "ses_region" {
   type    = string
-  default = "eu-central-1"
+  default = "eu-north-1"
 }
 variable "admin_emails" {
   description = "Emails that may create and manage lists (you, your partner)."

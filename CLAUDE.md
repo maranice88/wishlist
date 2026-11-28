@@ -8,7 +8,7 @@ quantity items can be split), or report a gift voucher bought from a listed stor
 Built to host several events later (birthday, wedding…), so everything is keyed by event.
 
 ## Stack (decided, don't change without asking)
-- AWS, region **eu-central-2 (Zürich)**; SES in **eu-central-1** (not available in Zürich).
+- AWS, region **eu-north-1 (Stockholm)** for everything incl. SES. The account sits in an AWS Organization whose SCP denies all regional services outside eu-north-1 (Zürich/Frankfurt were tried and are blocked).
 - CloudFront single domain: `/*` → S3 web, `/api/*` → API Gateway HTTP API → one Lambda (Node 22, arm64), `/photos/*` → S3 photos.
 - DynamoDB single table `wishlist` (pk/sk, TTL attr `ttl`).
 - Custom email-code auth + HS256 JWT (no Cognito). Admins = `ADMIN_EMAILS` env (from `admin_emails` tfvar).
@@ -41,7 +41,7 @@ Guests never receive other people's names. Owners get names only when `showClaim
 3. Create `infra/app/terraform.tfvars` from the example. Ask the user for admin emails + sender email.
 4. `./scripts/deploy.sh`. Terraform was written without being able to run `terraform validate`, so run
    `terraform -chdir=infra/app init -backend-config=backend.hcl && terraform -chdir=infra/app validate` first and fix anything it reports.
-5. The user clicks the SES verification email, and requests SES production access (Frankfurt) so guests can receive codes.
+5. The user clicks the SES verification email, and requests SES production access (Stockholm) so guests can receive codes.
 
 ## Conventions
 - Keep the Lambda dependency-free apart from the AWS SDK (bundled by esbuild into `api/dist/index.mjs`).

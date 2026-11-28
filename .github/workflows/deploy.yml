@@ -16,7 +16,7 @@ jobs:
     if: vars.AWS_ROLE_ARN != ''
     runs-on: ubuntu-latest
     env:
-      AWS_REGION: eu-central-2
+      AWS_REGION: eu-north-1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,13 +29,13 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: eu-central-2
+          aws-region: eu-north-1
       - name: Write backend config and variables
         run: |
           cat > infra/app/backend.hcl <<EOF
           bucket       = "${{ vars.TF_STATE_BUCKET }}"
           key          = "app/terraform.tfstate"
-          region       = "eu-central-2"
+          region       = "eu-north-1"
           use_lockfile = true
           encrypt      = true
           EOF

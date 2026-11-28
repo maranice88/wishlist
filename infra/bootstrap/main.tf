@@ -13,7 +13,7 @@ terraform {
 
 variable "region" {
   type    = string
-  default = "eu-central-2"
+  default = "eu-north-1"
 }
 variable "project" {
   type    = string

@@ -10,10 +10,10 @@ You manage lists, items, photos and voucher stores from the admin screens.
 Browser ──► CloudFront ──┬─ /*        → S3 (React app)
                          ├─ /api/*    → API Gateway → Lambda (Node 22) → DynamoDB
                          └─ /photos/* → S3 (photos)
-Lambda ──► SES (Frankfurt) for login codes and "someone picked X" emails
+Lambda ──► SES for login codes and "someone picked X" emails
 ```
 
-- **Region:** Zürich `eu-central-2`. SES isn't offered there, so emails go out from Frankfurt `eu-central-1`.
+- **Region:** Stockholm `eu-north-1` for everything, including SES (the account's organization policy allows only this region).
 - **Login:** 6-digit email code (10 min, 5 tries) → signed token valid 90 days. No passwords, no Cognito.
 - **Locking:** a pick is one conditional DynamoDB update (`claimedQty <= qty - n`), so two guests tapping at the same moment can never both get the item. Covered by tests.
 - **Multi-event:** everything hangs off an event (`EVENT#id`). The new home is just the first list; birthdays etc. are more lists.
@@ -42,7 +42,7 @@ cp infra/app/terraform.tfvars.example infra/app/terraform.tfvars   # edit admin_
 Then:
 
 1. **Verify the sender:** AWS emails a verification link to `from_email`. Click it, or no codes are sent.
-2. **Get SES out of the sandbox.** New AWS accounts can only email *verified* addresses, so guests would not get their codes. In the AWS console go to **SES (Frankfurt) → Account dashboard → Request production access**. Use case: "transactional login codes for a private family wishlist, ~50 recipients". Approval usually takes about a day. Until then you can test by verifying your own addresses under SES → Identities.
+2. **Get SES out of the sandbox.** New AWS accounts can only email *verified* addresses, so guests would not get their codes. In the AWS console go to **SES (Stockholm) → Account dashboard → Request production access**. Use case: "transactional login codes for a private family wishlist, ~50 recipients". Approval usually takes about a day. Until then you can test by verifying your own addresses under SES → Identities.
 3. Open the `app_url` from the deploy output, log in with an admin email, create your list, add items and stores, then share the invite link.
 
 Redeploy after changes: `./scripts/deploy.sh`.

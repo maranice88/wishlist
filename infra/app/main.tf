@@ -128,7 +128,7 @@ resource "aws_s3_bucket_policy" "photos" {
   depends_on = [aws_s3_bucket_public_access_block.photos]
 }
 
-# ======================= email (SES, Frankfurt) =======================
+# ======================= email (SES) =======================
 resource "aws_sesv2_email_identity" "sender" {
   provider       = aws.ses
   email_identity = var.from_email
