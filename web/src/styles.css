@@ -82,24 +82,43 @@ textarea.input { height: auto; padding: 12px 14px; resize: vertical; }
 .store .badge { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; }
 
 /* ---------- splash ---------- */
-.splash { position: relative; overflow: hidden; background: var(--green); color: #fff; align-items: center; padding: 100px 28px max(40px, env(safe-area-inset-bottom)); }
+.splash { position: relative; overflow: hidden; background: var(--green); color: #fff; align-items: center; padding: max(48px, env(safe-area-inset-top)) 24px max(32px, env(safe-area-inset-bottom)); --house: min(92vw, 420px); }
 .splash a.btn { background: #fff; color: var(--green-dark); }
-.splash .house { position: relative; width: 300px; height: 300px; display: flex; align-items: flex-end; justify-content: center; }
-.splash .house svg { position: absolute; inset: 0; }
-.faces { position: relative; display: flex; gap: 10px; align-items: flex-end; padding-bottom: 34px; }
-.face { width: 92px; height: 92px; border-radius: 50%; border: 3px solid #fff; background: #3E8364; object-fit: cover; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; animation: popIn .7s cubic-bezier(.3,1.4,.5,1) both; }
-.face.big { width: 108px; height: 108px; }
+.splash .house { position: relative; width: var(--house); height: calc(var(--house) * 1.1); display: flex; align-items: flex-end; justify-content: center; }
+.splash .house svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.faces { position: relative; display: flex; gap: calc(var(--house) * .025); align-items: flex-end; padding-bottom: calc(var(--house) * .35); }
+.face { width: calc(var(--house) * .27); height: calc(var(--house) * .27); border-radius: 50%; border: 3px solid #fff; background: #3E8364; object-fit: cover; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; animation: popIn .7s cubic-bezier(.3,1.4,.5,1) both, wiggle 3.2s ease-in-out 2.4s infinite; }
+.face.big { width: calc(var(--house) * .33); height: calc(var(--house) * .33); }
 .face.placeholder { border-style: dashed; }
 .float { animation: floaty 3s ease-in-out infinite; }
 .bit { position: absolute; top: 0; animation: fall 4.5s linear infinite; border-radius: 2px; }
 .rise { animation: rise .6s ease-out both; }
 .roof { stroke-dasharray: 120; animation: draw 1.2s ease-out both; }
+.sun { transform-origin: 86px 16px; animation: spin 24s linear infinite; }
+.bird { animation: fly 9s linear 3s infinite; }
+.smoke { opacity: 0; transform-box: fill-box; transform-origin: center; animation: puff 2.7s ease-out 1.6s infinite; }
+.win { fill: #F6C453; stroke: #fff; stroke-opacity: .5; stroke-width: 1.2; animation: lightUp .5s ease-out 1.4s both; }
+.door { transform-origin: 43px 87px; animation: doorOpen .8s cubic-bezier(.3,1.3,.5,1) 1.9s both; }
+.gift { transform-origin: 68px 98px; animation: giftIn 1.1s cubic-bezier(.3,1.4,.5,1) 2.3s both, wobble 2.6s ease-in-out 3.6s infinite; }
+.tail { transform-origin: 30px 94px; animation: wag 1.4s ease-in-out 2.6s infinite; }
+.cat { animation: popIn .6s cubic-bezier(.3,1.4,.5,1) 2.2s both; transform-origin: 34px 98px; }
+.wave { display: inline-block; transform-origin: 70% 70%; animation: wavehand 1.8s ease-in-out 2.2s 3; }
 @keyframes popIn { 0% { transform: scale(0) rotate(-20deg); opacity: 0 } 70% { transform: scale(1.12) rotate(4deg); opacity: 1 } 100% { transform: scale(1) rotate(0) } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0) } 10% { transform: rotate(-7deg) } 20% { transform: rotate(7deg) } 30% { transform: rotate(-4deg) } 40% { transform: rotate(0) } }
 @keyframes floaty { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
 @keyframes fall { 0% { transform: translateY(-40px) rotate(0); opacity: 0 } 10% { opacity: 1 } 100% { transform: translateY(105vh) rotate(540deg); opacity: .9 } }
 @keyframes rise { 0% { transform: translateY(24px); opacity: 0 } 100% { transform: translateY(0); opacity: 1 } }
 @keyframes draw { from { stroke-dashoffset: 120 } to { stroke-dashoffset: 0 } }
-@media (prefers-reduced-motion: reduce) { .face, .float, .bit, .rise, .roof { animation: none !important; } .bit { display: none; } }
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes fly { 0% { transform: translate(0, 0) } 25% { transform: translate(30px, -4px) } 50% { transform: translate(60px, 2px) } 75% { transform: translate(90px, -3px) } 100% { transform: translate(120px, 0) } }
+@keyframes puff { 0% { opacity: 0; transform: translate(0, 0) scale(.6) } 15% { opacity: .8 } 100% { opacity: 0; transform: translate(4px, -22px) scale(2) } }
+@keyframes lightUp { from { fill: transparent } to { fill: #F6C453 } }
+@keyframes doorOpen { from { transform: scaleX(1) } to { transform: scaleX(.18) } }
+@keyframes giftIn { 0% { transform: translate(40px, -60px) rotate(30deg); opacity: 0 } 55% { transform: translate(0, 0) rotate(0); opacity: 1 } 70% { transform: scale(1.25, .7) } 85% { transform: scale(.9, 1.15) } 100% { transform: scale(1) } }
+@keyframes wobble { 0%, 100% { transform: rotate(0) } 15% { transform: rotate(-6deg) } 30% { transform: rotate(6deg) } 45% { transform: rotate(0) } }
+@keyframes wag { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(-35deg) } }
+@keyframes wavehand { 0%, 100% { transform: rotate(0) } 20% { transform: rotate(18deg) } 40% { transform: rotate(-10deg) } 60% { transform: rotate(14deg) } 80% { transform: rotate(-6deg) } }
+@media (prefers-reduced-motion: reduce) { .face, .float, .bit, .rise, .roof, .sun, .bird, .smoke, .win, .door, .gift, .cat, .tail, .wave { animation: none !important; } .bit, .bird, .smoke { display: none; } }
 
 /* ---------- admin ---------- */
 .admin-badge { font-size: 11px; font-weight: 600; color: #fff; background: var(--ink); border-radius: 6px; padding: 3px 7px; letter-spacing: .06em; }
