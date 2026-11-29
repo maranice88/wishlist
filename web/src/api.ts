@@ -2,6 +2,8 @@ export interface User { email: string; name: string; isAdmin: boolean }
 export interface EventInfo {
   id: string; title: string; type: string; date: string; welcome: string; splashPhotos: string[];
   inviteCode?: string; showClaimers?: boolean; address?: string; ownerEmail?: string;
+  /** CHF cap per guest (picks + vouchers); 0 = no limit */
+  maxPerGuest: number;
 }
 export interface Link { label: string; url: string }
 export interface Item {
@@ -12,8 +14,16 @@ export interface Item {
 export interface Store { id: string; name: string; url: string; hint: string }
 export interface EventData {
   event: EventInfo; canManage: boolean; items: Item[]; stores: Store[];
-  stats: { totalQty: number; claimedQty: number; mine: number };
+  stats: { totalQty: number; claimedQty: number; mine: number; spent: number };
 }
+
+/** Same rule as the API: the number inside a free-text price, 0 if none. */
+export function priceNum(s: string): number {
+  const m = (s || '').replace(/['’\s]/g, '').replace(',', '.').match(/\d+(?:\.\d+)?/);
+  return m ? Number(m[0]) : 0;
+}
+/** True when one unit of this item costs more than the per-guest cap, so only vouchers can help. */
+export const voucherOnly = (price: string, max: number) => max > 0 && priceNum(price) > max;
 
 import { getLang, t } from './i18n';
 

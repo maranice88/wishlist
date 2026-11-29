@@ -78,6 +78,8 @@ test('admin creates event; guests join via invite', async () => {
 });
 
 test('admin adds items and stores; guests cannot', async () => {
+  // new lists default to CHF 200 per guest; the tests above/below assume no limit unless they set one
+  assert.equal((await call('PATCH', `/api/events/${eventId}`, { maxPerGuest: 0 }, admin)).status, 200);
   const a = await call('POST', `/api/events/${eventId}/items`, { name: 'Espresso machine', room: 'Kitchen', price: 'CHF 349', links: [{ url: 'https://www.galaxus.ch/x' }] }, admin);
   assert.equal(a.status, 200, JSON.stringify(a.body)); itemId = a.body.item.id;
   assert.equal(a.body.item.links[0].label, 'galaxus.ch');
@@ -160,4 +162,36 @@ test('German: code email, error messages and owner notification follow the langu
     await call('POST', `/api/events/${eventId}/items/${r.body.item.id}/claim`, { qty: 1 }, heidi);
     assert.ok(logs.some((l) => l.includes('was picked')), 'owner notification uses the owner language');
   } finally { console.log = orig; lang = 'en'; }
+});
+
+test('per-guest limit: caps picks + vouchers, pricier items are voucher-only', async () => {
+  const { priceNum } = await import('../src/handler.ts');
+  assert.equal(priceNum("CHF 1'299.90"), 1299.9); assert.equal(priceNum('49,90'), 49.9); assert.equal(priceNum(''), 0);
+  const ev = (await call('POST', '/api/events', { title: 'Budget test' }, admin)).body.event;
+  assert.equal(ev.maxPerGuest, 200);
+  const inv = (await call('GET', `/api/events/${ev.id}`, undefined, admin)).body.event.inviteCode;
+  const lena = await login('lena@example.com', 'Lena');
+  await call('POST', '/api/join', { inviteCode: inv }, lena);
+  const mk = async (name: string, price: string, qty = 1) => (await call('POST', `/api/events/${ev.id}/items`, { name, room: 'Kitchen', price, qty }, admin)).body.item.id;
+  const vacuum = await mk('Vacuum', 'CHF 349'); const pan = await mk('Pan', 'CHF 120'); const mugs = await mk('Mugs', 'CHF 30', 6); const free = await mk('Mystery', '');
+  await call('POST', `/api/events/${ev.id}/stores`, { name: 'IKEA', url: 'https://www.ikea.com/ch' }, admin);
+  // above the cap: nobody can pick it
+  const r = await call('POST', `/api/events/${ev.id}/items/${vacuum}/claim`, {}, lena);
+  assert.equal(r.status, 400); assert.match(r.body.error, /above the CHF 200 limit/);
+  // 120 ok, then 3 × 30 = 90 would make 210 → refused, 2 × 30 fine
+  assert.equal((await call('POST', `/api/events/${ev.id}/items/${pan}/claim`, {}, lena)).status, 200);
+  assert.equal((await call('POST', `/api/events/${ev.id}/items/${mugs}/claim`, { qty: 3 }, lena)).status, 400);
+  assert.equal((await call('POST', `/api/events/${ev.id}/items/${mugs}/claim`, { qty: 2 }, lena)).status, 200);
+  assert.equal((await call('GET', `/api/events/${ev.id}`, undefined, lena)).body.stats.spent, 180);
+  // items without a price never count
+  assert.equal((await call('POST', `/api/events/${ev.id}/items/${free}/claim`, {}, lena)).status, 200);
+  // vouchers share the same budget: 20 left
+  assert.equal((await call('POST', `/api/events/${ev.id}/vouchers`, { store: 'IKEA', amount: 'CHF 50' }, lena)).status, 400);
+  assert.equal((await call('POST', `/api/events/${ev.id}/vouchers`, { store: 'IKEA', amount: 'CHF 20' }, lena)).status, 200);
+  // German message; owner can switch the limit off
+  lang = 'de';
+  assert.match((await call('POST', `/api/events/${ev.id}/items/${vacuum}/claim`, {}, lena)).body.error, /Limit von CHF 200/);
+  lang = 'en';
+  assert.equal((await call('PATCH', `/api/events/${ev.id}`, { maxPerGuest: 0 }, admin)).status, 200);
+  assert.equal((await call('POST', `/api/events/${ev.id}/items/${vacuum}/claim`, {}, lena)).status, 200);
 });

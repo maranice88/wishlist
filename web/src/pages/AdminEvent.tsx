@@ -22,7 +22,7 @@ export default function AdminEvent() {
   const { eventId } = useParams();
   const { data, error, setError, reload } = useEventData(eventId);
   const [admin, setAdmin] = useState<AdminData | null>(null);
-  const [form, setForm] = useState({ title: '', address: '', welcome: '', showClaimers: false });
+  const [form, setForm] = useState({ title: '', address: '', welcome: '', showClaimers: false, maxPerGuest: '200' });
   const [photos, setPhotos] = useState<string[]>([]);
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ export default function AdminEvent() {
 
   useEffect(() => {
     if (!data) return;
-    setForm({ title: data.event.title, address: data.event.address || '', welcome: data.event.welcome || '', showClaimers: !!data.event.showClaimers });
+    setForm({ title: data.event.title, address: data.event.address || '', welcome: data.event.welcome || '', showClaimers: !!data.event.showClaimers, maxPerGuest: String(data.event.maxPerGuest || 0) });
     setPhotos(data.event.splashPhotos);
   }, [data?.event.id, data?.event.showClaimers]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api<AdminData>('GET', `/events/${eventId}/admin`).then(setAdmin).catch(() => {}); }, [eventId, data?.event.showClaimers]);
@@ -45,7 +45,7 @@ export default function AdminEvent() {
     setBusy(true); setError(''); setSaved('');
     try { await fn(); if (msg) setSaved(msg); reload(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
-  const saveSettings = (e: FormEvent) => { e.preventDefault(); run(() => api('PATCH', `/events/${eventId}`, { ...form, splashPhotos: photos }), t('a.saved')); };
+  const saveSettings = (e: FormEvent) => { e.preventDefault(); run(() => api('PATCH', `/events/${eventId}`, { ...form, maxPerGuest: Math.max(0, Math.round(Number(form.maxPerGuest) || 0)), splashPhotos: photos }), t('a.saved')); };
   async function addPhoto(file?: File) {
     if (!file) return;
     await run(async () => {
@@ -115,6 +115,7 @@ export default function AdminEvent() {
           <div className="field"><label className="lbl" htmlFor="et">{t('a.title')}</label><input id="et" className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={80} required /></div>
           <div className="field"><label className="lbl" htmlFor="ew">{t('a.welcome')}</label><textarea id="ew" className="input" rows={2} value={form.welcome} onChange={(e) => setForm({ ...form, welcome: e.target.value })} maxLength={300} placeholder={t('a.welcomePh')} /></div>
           <div className="field"><label className="lbl" htmlFor="ea">{t('a.address')}</label><textarea id="ea" className="input" rows={2} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} maxLength={300} /></div>
+          <div className="field"><label className="lbl" htmlFor="emax">{t('a.maxPerGuest')}</label><input id="emax" className="input" type="number" inputMode="numeric" min={0} max={100000} step={10} value={form.maxPerGuest} onChange={(e) => setForm({ ...form, maxPerGuest: e.target.value })} /><span className="small muted">{t('a.maxHint')}</span></div>
           <label className="switch card">
             <span><b>{t('a.showWho')}</b><br /><span className="small muted">{t('a.showWhoHint')}</span></span>
             <input type="checkbox" checked={form.showClaimers} onChange={(e) => setForm({ ...form, showClaimers: e.target.checked })} />

@@ -21,13 +21,15 @@ Built to host several events later (birthday, wedding…), so everything is keye
 | `AUTH#email` | `CODE` | hashed login code, attempts, ttl |
 | `USER#email` | `PROFILE` | name |
 | `USER#email` | `EVENT#id` | membership (role owner/guest, title) |
-| `EVENT#id` | `META` | title, type, address, welcome, ownerEmail, inviteCode, splashPhotos, showClaimers |
+| `EVENT#id` | `META` | title, type, address, welcome, ownerEmail, inviteCode, splashPhotos, showClaimers, maxPerGuest (CHF cap per guest, 0 = none) |
 | `EVENT#id` | `ITEM#id` | name, room, price, qty, claimedQty, claims{email:n}, claimNames, note, links[], image, priority |
 | `EVENT#id` | `STORE#id` / `VOUCHER#ts` / `MEMBER#email` | voucher stores, reported vouchers, guests |
 | `INVITE#code` | `META` | eventId |
 
 Claiming is a single conditional UpdateItem on the item (`qty = :qty AND claimedQty <= :qty - n`), never two writes.
 Guests never receive other people's names. Owners get names only when `showClaimers` is on (surprise mode off).
+Per-guest limit: `maxPerGuest` (default 200 for new lists) caps a guest's picks × `priceNum(price)` plus their vouchers;
+items whose parsed price exceeds it are voucher-only. Prices stay free text, `priceNum` reads the first number.
 
 ## Commands
 - API tests: `cd api && npm test` (dynalite in-memory DynamoDB). Must pass before deploying.

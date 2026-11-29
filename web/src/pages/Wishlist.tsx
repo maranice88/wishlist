@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, getUser, type EventData, type Item } from '../api';
+import { api, getUser, voucherOnly, type EventData, type Item } from '../api';
 import { ErrorNote, IconCheck, IconGift, IconHome, IconSettings, LangSwitch, Loading, Screen, Thumb } from '../ui';
 import { useT } from '../i18n';
 
@@ -42,6 +42,7 @@ export default function Wishlist() {
 
   const items = data.items.filter((i) => (room === 'All' || i.room === room) && (!onlyMine || i.mine > 0));
   const pct = data.stats.totalQty ? Math.round((data.stats.claimedQty / data.stats.totalQty) * 100) : 0;
+  const max = data.event.maxPerGuest || 0;
 
   async function toggle(item: Item) {
     setBusy(item.id); setError('');
@@ -66,7 +67,7 @@ export default function Wishlist() {
           </div>
         </div>
         <div className="card stack" style={{ gap: 8 }}>
-          <div className="row between small"><b>{t('wl.picked', { claimed: data.stats.claimedQty, total: data.stats.totalQty })}</b><span className="muted">{t('wl.yourPicks', { n: data.stats.mine })}</span></div>
+          <div className="row between small"><b>{t('wl.picked', { claimed: data.stats.claimedQty, total: data.stats.totalQty })}</b><span className="muted">{max > 0 ? t('wl.budget', { spent: Math.round(data.stats.spent), max }) : t('wl.yourPicks', { n: data.stats.mine })}</span></div>
           <div className="progress"><div style={{ width: `${pct}%` }} /></div>
         </div>
         {rooms.length > 2 && (
@@ -81,7 +82,9 @@ export default function Wishlist() {
         {items.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 24 }}>{onlyMine ? t('wl.emptyMine') : t('wl.empty')}</p>}
         {items.map((it) => {
           const taken = it.remaining === 0 && it.mine === 0;
+          const pricey = !taken && it.mine === 0 && voucherOnly(it.price, max);
           const meta = taken ? t('wl.alreadyPicked')
+            : pricey ? `${it.price} · ${t('wl.overLimit', { max })}`
             : it.mine > 0 ? `${it.price ? it.price + ' · ' : ''}${it.qty > 1 ? t('wl.youPicked', { n: it.mine }) : t('wl.pickedByYou')}`
             : it.qty > 1 ? `${it.price ? it.price + ' · ' : ''}${t('wl.left', { remaining: it.remaining, qty: it.qty })}` : it.price;
           return (
@@ -92,7 +95,9 @@ export default function Wishlist() {
                 <Link to={`/e/${eventId}/item/${it.id}`} className="name">{it.name}</Link>
                 <span className="small muted">{meta}</span>
               </div>
-              {it.qty > 1 && it.mine === 0 && !taken
+              {pricey
+                ? <Link to={`/e/${eventId}/vouchers`} className="pick" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('wl.voucher')}</Link>
+                : it.qty > 1 && it.mine === 0 && !taken
                 ? <Link to={`/e/${eventId}/item/${it.id}`} className="pick" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('wl.pick')}</Link>
                 : <button className={`pick ${taken ? 'taken' : it.mine > 0 ? 'mine' : ''}`} disabled={taken || busy === it.id} onClick={() => toggle(it)}>
                     {taken ? t('wl.taken') : busy === it.id ? '…' : it.mine > 0 ? t('wl.undo') : t('wl.pick')}

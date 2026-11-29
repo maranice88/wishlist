@@ -53,6 +53,10 @@ const en: Record<string, string> = {
   'splash.r3': 'Or send a voucher', 'splash.r3s': 'Prefer a gift card? Pick a store and let them know.', 'splash.continue': 'Continue',
 
   'wl.manage': 'Manage list', 'wl.picked': '{claimed} of {total} picked', 'wl.yourPicks': 'Your picks: {n}', 'wl.all': 'All',
+  'wl.budget': 'You: CHF {spent} of {max}', 'wl.overLimit': 'over the CHF {max} limit, voucher only', 'wl.voucher': 'Voucher',
+  'item.overLimit': 'This one is above the CHF {max} limit per guest, so nobody overpays. You can chip in with a voucher instead.', 'item.chipIn': 'Chip in with a voucher',
+  'a.maxPerGuest': 'Max per guest in CHF (0 = no limit)', 'a.maxHint': 'Picks and vouchers per guest are capped at this amount. Pricier items can only be supported with a voucher.',
+  'v.limit': 'Up to CHF {left} more for you (CHF {max} per guest, picked items included).',
   'wl.emptyMine': "You haven't picked anything yet.", 'wl.empty': 'Nothing here yet.', 'wl.alreadyPicked': 'Already picked',
   'wl.youPicked': 'You picked {n}', 'wl.pickedByYou': 'Picked by you', 'wl.left': '{remaining} of {qty} left',
   'wl.pick': 'Pick', 'wl.taken': 'Taken', 'wl.undo': 'Undo', 'wl.cantFind': "Can't find something?", 'wl.voucherInstead': 'Send a gift voucher instead',
@@ -115,6 +119,10 @@ const de: Record<string, string> = {
   'splash.r3': 'Oder einen Gutschein schenken', 'splash.r3s': 'Lieber eine Geschenkkarte? Wähle einen Laden und sag kurz Bescheid.', 'splash.continue': 'Weiter',
 
   'wl.manage': 'Liste verwalten', 'wl.picked': '{claimed} von {total} gewählt', 'wl.yourPicks': 'Deine Auswahl: {n}', 'wl.all': 'Alle',
+  'wl.budget': 'Du: CHF {spent} von {max}', 'wl.overLimit': 'über dem Limit von CHF {max}, nur Gutschein', 'wl.voucher': 'Gutschein',
+  'item.overLimit': 'Das liegt über dem Limit von CHF {max} pro Gast, damit niemand zu viel zahlt. Du kannst dich stattdessen mit einem Gutschein beteiligen.', 'item.chipIn': 'Mit Gutschein beteiligen',
+  'a.maxPerGuest': 'Maximum pro Gast in CHF (0 = kein Limit)', 'a.maxHint': 'Auswahl und Gutscheine pro Gast sind auf diesen Betrag begrenzt. Teurere Artikel können nur per Gutschein unterstützt werden.',
+  'v.limit': 'Für dich noch bis CHF {left} (CHF {max} pro Gast, gewählte Artikel eingerechnet).',
   'wl.emptyMine': 'Du hast noch nichts ausgewählt.', 'wl.empty': 'Hier ist noch nichts.', 'wl.alreadyPicked': 'Schon vergeben',
   'wl.youPicked': 'Du hast {n} gewählt', 'wl.pickedByYou': 'Von dir gewählt', 'wl.left': '{remaining} von {qty} übrig',
   'wl.pick': 'Wählen', 'wl.taken': 'Vergeben', 'wl.undo': 'Rückgängig', 'wl.cantFind': 'Nichts Passendes gefunden?', 'wl.voucherInstead': 'Schenk stattdessen einen Gutschein',

@@ -39,6 +39,8 @@ const exact: Record<string, string> = {
 };
 const patterns: [RegExp, string][] = [
   [/^Only (\d+) left$/, 'Nur noch $1 übrig'],
+  [/^This item is above the CHF (\d+) limit per guest — chip in with a voucher instead$/, 'Dieser Artikel liegt über dem Limit von CHF $1 pro Gast – beteilige dich stattdessen mit einem Gutschein'],
+  [/^That would take you over the CHF (\d+) limit per guest for this list$/, 'Damit würdest du das Limit von CHF $1 pro Gast für diese Liste überschreiten'],
   [/^(\d+) are already picked — quantity can't go below that$/, '$1 sind schon gewählt – die Anzahl kann nicht darunter liegen'],
   [/^Up to (\d+) splash photos$/, 'Höchstens $1 Fotos'],
   [/^That site answered (\d+)$/, 'Die Seite hat mit Fehler $1 geantwortet'],

@@ -21,7 +21,12 @@ export default function Vouchers() {
   if (!data) return error ? <Screen className="pad"><ErrorNote error={error} /></Screen> : <Loading />;
   const stores = data.stores;
   const store = stores[storeIdx];
-  const finalAmount = amount === 'Other' ? (other.trim() ? `CHF ${other.trim()}` : '') : amount;
+  const max = data.event.maxPerGuest || 0;
+  const left = Math.max(0, max - data.stats.spent);
+  const allowed = (a: string) => a === 'Other' || max === 0 || Number(a.replace(/\D/g, '')) <= left;
+  // the preselected chip may be more than this guest has left: fall back to the first one that fits
+  const sel = allowed(amount) ? amount : [...AMOUNTS, 'Other'].find(allowed)!;
+  const finalAmount = sel === 'Other' ? (other.trim() ? `CHF ${other.trim()}` : '') : sel;
 
   async function send() {
     if (!store || !finalAmount) return;
@@ -55,10 +60,11 @@ export default function Vouchers() {
           <div className="card stack">
             <a href={store.url} target="_blank" rel="noopener noreferrer" className="btn dark">{t('v.buy', { store: store.name })}</a>
             <span className="lbl">{t('v.howMuch')}</span>
+            {max > 0 && <span className="small muted">{t('v.limit', { left: Math.round(left), max })}</span>}
             <div className="chips wrap">
-              {[...AMOUNTS, 'Other'].map((a) => <button key={a} className={`chip ${amount === a ? 'on' : ''}`} onClick={() => setAmount(a)}>{a === 'Other' ? t('v.other') : a}</button>)}
+              {[...AMOUNTS, 'Other'].map((a) => <button key={a} className={`chip ${sel === a ? 'on' : ''}`} disabled={!allowed(a)} onClick={() => setAmount(a)}>{a === 'Other' ? t('v.other') : a}</button>)}
             </div>
-            {amount === 'Other' && (
+            {sel === 'Other' && (
               <div className="field">
                 <label className="lbl" htmlFor="amt">{t('v.amount')}</label>
                 <input id="amt" className="input" inputMode="decimal" value={other} onChange={(e) => setOther(e.target.value.replace(/[^\d.]/g, ''))} />

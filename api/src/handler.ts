@@ -15,6 +15,8 @@ interface Me { email: string; name: string }
 interface EventMeta {
   id: string; title: string; type: string; date: string; address: string; welcome: string;
   ownerEmail: string; inviteCode: string; splashPhotos: string[]; showClaimers: boolean; createdAt: string;
+  /** CHF cap per guest across picks + vouchers; 0 = no limit. Items priced above it are voucher-only. */
+  maxPerGuest?: number;
 }
 interface Item {
   id: string; name: string; room: string; price: string; qty: number; claimedQty: number;
@@ -26,6 +28,20 @@ interface Voucher { id: string; store: string; amount: string; message: string; 
 
 const EVENT_TYPES = ['housewarming', 'birthday', 'wedding', 'baby', 'other'];
 const MAX_SPLASH = 4;
+const DEFAULT_MAX_PER_GUEST = 200;
+
+/** Reads the number out of a free-text price like "CHF 349.90", "1'299.–" or "49,90". 0 if none. */
+export function priceNum(s: string): number {
+  const m = (s || '').replace(/['’\s]/g, '').replace(',', '.').match(/\d+(?:\.\d+)?/);
+  return m ? Number(m[0]) : 0;
+}
+/** What a guest has committed so far in this list: picked items × price + reported vouchers. */
+async function spentBy(eventId: string, email: string, items?: Item[]): Promise<number> {
+  const [its, vouchers] = await Promise.all([items ?? queryPrefix<Item>(`EVENT#${eventId}`, 'ITEM#'), queryPrefix<Voucher>(`EVENT#${eventId}`, 'VOUCHER#')]);
+  return its.reduce((s, i) => s + (i.claims?.[email] || 0) * priceNum(i.price), 0)
+    + vouchers.filter((v) => v.email === email).reduce((s, v) => s + priceNum(v.amount), 0);
+}
+const overLimit = (max: number) => bad(`That would take you over the CHF ${max} limit per guest for this list`);
 
 // ======================= entry =======================
 type Ctx = { method: string; path: string; params: Record<string, string>; body: any; me: Me | null; ev: APIGatewayProxyEventV2; lang: Lang };
@@ -128,7 +144,7 @@ function photoUrl(key: string): string {
 }
 function publicEvent(e: EventMeta, manage: boolean) {
   return {
-    id: e.id, title: e.title, type: e.type, date: e.date, welcome: e.welcome,
+    id: e.id, title: e.title, type: e.type, date: e.date, welcome: e.welcome, maxPerGuest: e.maxPerGuest || 0,
     splashPhotos: (e.splashPhotos || []).map(photoUrl),
     ...(manage ? { inviteCode: e.inviteCode, showClaimers: e.showClaimers, address: e.address, ownerEmail: e.ownerEmail } : {}),
   };
@@ -224,6 +240,7 @@ route('POST', '/api/events', true, async ({ me, body }) => {
     id: id(), title: str(body.title, 'title', 80), type: EVENT_TYPES.includes(body.type) ? body.type : 'other',
     date: str(body.date, 'date', 20, true), address: str(body.address, 'address', 300, true), welcome: str(body.welcome, 'welcome', 300, true),
     ownerEmail: me!.email, inviteCode: id(12), splashPhotos: [], showClaimers: false, createdAt: new Date().toISOString(),
+    maxPerGuest: DEFAULT_MAX_PER_GUEST,
   };
   await put({ pk: `EVENT#${e.id}`, sk: 'META', ...e }, 'attribute_not_exists(pk)');
   await put({ pk: `INVITE#${e.inviteCode}`, sk: 'META', eventId: e.id });
@@ -239,11 +256,12 @@ route('GET', '/api/events/:eventId', true, async ({ me, params }) => {
   ]);
   const totalQty = items.reduce((s, i) => s + i.qty, 0);
   const claimedQty = items.reduce((s, i) => s + Math.min(i.qty, i.claimedQty), 0);
+  const spent = event.maxPerGuest ? await spentBy(event.id, me!.email, items) : 0;
   return {
     event: publicEvent(event, manage), canManage: manage,
     items: items.sort(sortItems).map((i) => itemView(i, me!, manage, event.showClaimers)),
     stores: stores.map(strip).sort((a, b) => a.name.localeCompare(b.name)),
-    stats: { totalQty, claimedQty, mine: items.filter((i) => (i.claims?.[me!.email] || 0) > 0).length },
+    stats: { totalQty, claimedQty, mine: items.filter((i) => (i.claims?.[me!.email] || 0) > 0).length, spent },
   };
 });
 
@@ -256,6 +274,7 @@ route('PATCH', '/api/events/:eventId', true, async ({ me, params, body }) => {
   if ('address' in body) next.address = str(body.address, 'address', 300, true);
   if ('welcome' in body) next.welcome = str(body.welcome, 'welcome', 300, true);
   if ('showClaimers' in body) next.showClaimers = body.showClaimers === true;
+  if ('maxPerGuest' in body) next.maxPerGuest = int(body.maxPerGuest, 'maxPerGuest', 0, 100000, 0);
   if ('splashPhotos' in body) {
     if (!Array.isArray(body.splashPhotos) || body.splashPhotos.length > MAX_SPLASH) throw bad(`Up to ${MAX_SPLASH} splash photos`);
     next.splashPhotos = body.splashPhotos.map((k: unknown) => ownPhotoKey(k, e.id));
@@ -342,6 +361,12 @@ route('POST', '/api/events/:eventId/items/:itemId/claim', true, async ({ me, par
   const cur = await get<Item>(`EVENT#${event.id}`, `ITEM#${params.itemId}`);
   if (!cur) throw notFound('Item not found');
   if (cur.claimedQty + n > cur.qty) throw conflict(cur.claimedQty >= cur.qty ? 'Sorry — someone just picked this' : `Only ${cur.qty - cur.claimedQty} left`);
+  const max = event.maxPerGuest || 0;
+  if (max > 0) {
+    const unit = priceNum(cur.price);
+    if (unit > max) throw bad(`This item is above the CHF ${max} limit per guest — chip in with a voucher instead`);
+    if (unit > 0 && (await spentBy(event.id, me!.email)) + unit * n > max) throw overLimit(max);
+  }
   let updated: Item;
   try {
     const r = await ddb().send(new UpdateCommand({
@@ -403,6 +428,8 @@ route('POST', '/api/events/:eventId/vouchers', true, async ({ me, params, body }
     id: `${Date.now()}-${id(4)}`, store: str(body.store, 'store', 40), amount: str(body.amount, 'amount', 20),
     message: str(body.message, 'message', 500, true), email: me!.email, name: me!.name, createdAt: new Date().toISOString(),
   };
+  const max = event.maxPerGuest || 0;
+  if (max > 0 && (await spentBy(event.id, me!.email)) + priceNum(v.amount) > max) throw overLimit(max);
   await put({ pk: `EVENT#${event.id}`, sk: `VOUCHER#${v.id}`, ...v });
   const m = mail.voucher(await ownerLang(event.ownerEmail), event.showClaimers ? me!.name : null, v.amount, v.store, event.title, event.showClaimers ? v.message : '');
   await notify(event.ownerEmail, m.subject, m.text);

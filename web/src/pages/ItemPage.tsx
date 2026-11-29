@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { voucherOnly } from '../api';
 import { BackButton, ErrorNote, IconPhoto, Loading, Screen } from '../ui';
 import { claim, unclaim, useEventData } from './Wishlist';
 import { useT } from '../i18n';
@@ -16,6 +17,8 @@ export default function ItemPage() {
 
   const taken = item.remaining === 0 && item.mine === 0;
   const maxQty = Math.max(1, item.remaining);
+  const max = data.event.maxPerGuest || 0;
+  const pricey = !taken && item.mine === 0 && voucherOnly(item.price, max);
 
   async function act(kind: 'claim' | 'unclaim') {
     setBusy(true); setError('');
@@ -57,11 +60,14 @@ export default function ItemPage() {
             {data.event.address ? <> {t('item.deliverTo')}<br /><span className="muted">{data.event.address}</span></> : null}
           </div>
         )}
+        {pricey && <p className="card" style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>{t('item.overLimit', { max })}</p>}
         <ErrorNote error={error} />
       </div>
       <div className="bottom-bar" style={{ flexWrap: 'wrap' }}>
         {taken ? (
           <button className="btn block" disabled>{t('item.takenBtn')}</button>
+        ) : pricey ? (
+          <Link to={`/e/${eventId}/vouchers`} className="btn block">{t('item.chipIn')}</Link>
         ) : (
           <>
             {item.qty > 1 && item.remaining > 0 && (

@@ -48,6 +48,7 @@ textarea.input { height: auto; padding: 12px 14px; resize: vertical; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
 .chip { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.chip:disabled { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
 
 .progress { height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; }
 .progress > div { height: 100%; background: var(--green); border-radius: 4px; transition: width .3s; }
