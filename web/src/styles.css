@@ -241,6 +241,33 @@ textarea.input { height: auto; padding: 12px 14px; resize: vertical; }
   .ob-hero.two .a1 { left: 0 } .ob-hero.two .a2 { left: calc(var(--d) * .55) }
 }
 
+
+/* ---------- personal link landing ---------- */
+.gl { justify-content: flex-start; }
+.gl .faces { margin-top: auto; }
+.gl .faces, .gl-eyebrow { position: relative; }
+.gl-eyebrow { margin: 18px 0 10px; text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .75); }
+.gl-name { position: relative; font-size: clamp(44px, 14vw, 72px); line-height: 1.02; color: #fff; display: flex; flex-wrap: wrap; justify-content: center; column-gap: .25em; row-gap: .05em; text-align: center; letter-spacing: -.02em; }
+.gl-name .w { display: inline-flex; white-space: nowrap; }
+.gl-name .w span { display: inline-block; opacity: 0; animation: gl-letter .75s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 55ms + .5s); }
+.gl.shine .gl-name .w span { background: linear-gradient(100deg, #fff 35%, var(--gold) 50%, #fff 65%); background-size: 320% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: gl-letter 0s both, gl-shine 1.6s ease-in-out .1s 1; }
+@keyframes gl-letter { 0% { opacity: 0; transform: translateY(.6em) rotate(-8deg) scale(.8); filter: blur(10px) } 60% { opacity: 1; filter: blur(0) } 100% { opacity: 1; transform: none } }
+@keyframes gl-shine { 0% { background-position: 120% 0 } 100% { background-position: -120% 0 } }
+.gl-msg, .gl-by, .gl-cta { position: relative; opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.gl-msg.in, .gl-by.in, .gl-cta.in { opacity: 1; transform: none; }
+.gl-msg { margin: 22px auto 0; font-size: 18px; line-height: 1.5; max-width: 320px; }
+.gl-by { margin: 10px 0 0; text-align: center; font-size: 13px; color: rgba(255, 255, 255, .7); transition-delay: .15s; }
+.gl-cta { margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+.gl-stars { position: absolute; inset: 0; pointer-events: none; }
+.gl-stars svg { position: absolute; width: 14px; height: 14px; fill: var(--gold); opacity: 0; animation: gl-twinkle 2.6s ease-in-out infinite; animation-delay: calc(var(--n) * .37s + 1.2s); top: calc(8% + var(--n) * 7%); left: calc(10% + (var(--n) * 37%) - (var(--n) * var(--n) * 5%)); }
+.gl-stars svg:nth-child(even) { width: 9px; height: 9px; fill: #fff; left: calc(80% - var(--n) * 9%); }
+@keyframes gl-twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0) } 50% { opacity: .95; transform: scale(1) rotate(45deg) } }
+@media (prefers-reduced-motion: reduce) {
+  .gl-name .w span, .gl.shine .gl-name .w span { animation: none; opacity: 1; -webkit-text-fill-color: #fff; background: none; }
+  .gl-msg, .gl-by, .gl-cta { opacity: 1; transform: none; transition: none; }
+  .gl-stars { display: none; }
+}
+
 /* ---------- admin ---------- */
 .admin-badge { font-size: 11px; font-weight: 600; color: #fff; background: var(--ink); border-radius: 6px; padding: 3px 7px; letter-spacing: .06em; }
 .section { display: flex; flex-direction: column; gap: 10px; }

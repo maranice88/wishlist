@@ -6,7 +6,9 @@ import { tintFor } from './Wishlist';
 import { useEventData } from './Wishlist';
 import { t, useT } from '../i18n';
 
+interface GuestLinkRow { id: string; name: string; message: string; url: string; createdAt: string; openedAt: string; revoked: boolean }
 interface AdminData {
+  links: GuestLinkRow[];
   guests: { name: string; email: string; joinedAt: string }[];
   vouchers: { id: string; store: string; amount: string; message?: string; name?: string; createdAt: string }[];
 }
@@ -29,6 +31,8 @@ export default function AdminEvent() {
   const [busy, setBusy] = useState(false);
   const [store, setStore] = useState({ name: '', url: '', hint: '' });
   const [copied, setCopied] = useState(false);
+  const [guest, setGuest] = useState({ name: '', message: '' });
+  const [sharedId, setSharedId] = useState('');
   const t = useT();
 
   useEffect(() => {
@@ -69,6 +73,13 @@ export default function AdminEvent() {
     setCopied(true); setTimeout(() => setCopied(false), 2000);
   }
 
+  const loadAdmin = () => api<AdminData>('GET', `/events/${eventId}/admin`).then(setAdmin).catch(() => {});
+  async function shareGuest(g: GuestLinkRow) {
+    const text = t('a.shareGuest', { name: g.name, url: g.url });
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch { /* cancelled */ } }
+    await navigator.clipboard?.writeText(g.url);
+    setSharedId(g.id); setTimeout(() => setSharedId(''), 2000);
+  }
   const missingSuggested = SUGGESTED().filter((s) => !data.stores.some((x) => x.name.toLowerCase() === s.name.toLowerCase()));
 
   return (
@@ -112,6 +123,32 @@ export default function AdminEvent() {
       </div>
 
       <div className="pad stack" style={{ gap: 28, paddingTop: 4 }}>
+        <section className="section">
+          <h2>{t('a.links')}</h2>
+          <p className="tiny" style={{ margin: 0 }}>{t('a.linksHint')}</p>
+          {admin?.links.map((g) => (
+            <div key={g.id} className="card stack" style={{ gap: 8, opacity: g.revoked ? 0.6 : 1 }}>
+              <div className="row between">
+                <div className="stack" style={{ gap: 2, minWidth: 0 }}>
+                  <b style={{ fontSize: 15 }}>{g.name}</b>
+                  <span className="tiny">{g.revoked ? t('a.revoked') : g.openedAt ? `${t('a.opened')} · ${new Date(g.openedAt).toLocaleDateString()}` : t('a.notOpened')}{g.message ? ` · “${g.message}”` : ''}</span>
+                </div>
+                {!g.revoked && <button className="btn sm" style={{ height: 36, padding: '0 12px', fontSize: 13 }} onClick={() => shareGuest(g)}>{sharedId === g.id ? t('a.copied') : t('a.share')}</button>}
+              </div>
+              <div className="row" style={{ gap: 6 }}>
+                <button className="chip" disabled={busy} onClick={() => run(async () => { await api('POST', `/events/${eventId}/guests/${g.id}/rotate`); await loadAdmin(); })}>{t('a.newLink')}</button>
+                {!g.revoked && <button className="chip" disabled={busy} style={{ color: 'var(--red)' }} onClick={() => run(async () => { await api('DELETE', `/events/${eventId}/guests/${g.id}`); await loadAdmin(); })}>{t('a.revoke')}</button>}
+              </div>
+            </div>
+          ))}
+          {admin && admin.links.length === 0 && <p className="small muted" style={{ margin: 0 }}>{t('a.noLinks')}</p>}
+          <form className="card stack" onSubmit={(e) => { e.preventDefault(); run(async () => { await api('POST', `/events/${eventId}/guests`, guest); setGuest({ name: '', message: '' }); await loadAdmin(); }); }}>
+            <div className="field"><label className="lbl" htmlFor="gn">{t('a.guestName')}</label><input id="gn" className="input" value={guest.name} onChange={(e) => setGuest({ ...guest, name: e.target.value })} required maxLength={60} /></div>
+            <div className="field"><label className="lbl" htmlFor="gm">{t('a.guestMsg')}</label><textarea id="gm" className="input" rows={2} value={guest.message} onChange={(e) => setGuest({ ...guest, message: e.target.value })} maxLength={300} placeholder={t('a.guestMsgPh')} /></div>
+            <button className="btn secondary" disabled={busy}>{t('a.createLink')}</button>
+          </form>
+        </section>
+
         <section className="section">
           <h2>{t('a.items', { n: data.items.length })}</h2>
           {data.items.map((it) => {

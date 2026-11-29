@@ -229,6 +229,68 @@ route('POST', '/api/join', true, async ({ me, body }) => {
   return { eventId: e.id };
 });
 
+
+// ======================= personal guest links =======================
+// A guest link logs a named person in without email: GUESTLINK#token -> {eventId, guestId}; EVENT#id / GLINK#guestId holds the record.
+interface GuestLink { guestId: string; token: string; name: string; message: string; createdAt: string; openedAt?: string; revoked?: boolean }
+const guestEmail = (guestId: string) => `guest:${guestId}`;
+function guestLinkView(g: GuestLink) {
+  return { id: g.guestId, name: g.name, message: g.message, url: g.revoked ? '' : `${cfg.appUrl}/g/${g.token}`, createdAt: g.createdAt, openedAt: g.openedAt || '', revoked: !!g.revoked };
+}
+
+route('POST', '/api/events/:eventId/guests', true, async ({ me, params, body }) => {
+  const e = await requireManage(me!, params.eventId);
+  const g: GuestLink = { guestId: id(10), token: id(24), name: str(body.name, 'name', 60), message: str(body.message, 'message', 300, true), createdAt: new Date().toISOString() };
+  await put({ pk: `EVENT#${e.id}`, sk: `GLINK#${g.guestId}`, ...g });
+  await put({ pk: `GUESTLINK#${g.token}`, sk: 'META', eventId: e.id, guestId: g.guestId });
+  return { guest: guestLinkView(g) };
+});
+
+/** Rotate (new token) or revoke a personal link. The old token stops working either way. */
+route('POST', '/api/events/:eventId/guests/:guestId/rotate', true, async ({ me, params }) => {
+  const e = await requireManage(me!, params.eventId);
+  const g = await get<GuestLink>(`EVENT#${e.id}`, `GLINK#${params.guestId}`);
+  if (!g) throw notFound('Guest not found');
+  await ddb().send(new DeleteCommand({ TableName: T(), Key: { pk: `GUESTLINK#${g.token}`, sk: 'META' } }));
+  const next: GuestLink = { ...g, token: id(24), revoked: false };
+  await put({ pk: `EVENT#${e.id}`, sk: `GLINK#${g.guestId}`, ...next });
+  await put({ pk: `GUESTLINK#${next.token}`, sk: 'META', eventId: e.id, guestId: g.guestId });
+  return { guest: guestLinkView(next) };
+});
+route('DELETE', '/api/events/:eventId/guests/:guestId', true, async ({ me, params }) => {
+  const e = await requireManage(me!, params.eventId);
+  const g = await get<GuestLink>(`EVENT#${e.id}`, `GLINK#${params.guestId}`);
+  if (!g) throw notFound('Guest not found');
+  await ddb().send(new DeleteCommand({ TableName: T(), Key: { pk: `GUESTLINK#${g.token}`, sk: 'META' } }));
+  await put({ pk: `EVENT#${e.id}`, sk: `GLINK#${g.guestId}`, ...g, revoked: true });
+  return { guest: guestLinkView({ ...g, revoked: true }) };
+});
+
+async function guestByToken(token: string): Promise<{ e: EventMeta; g: GuestLink }> {
+  const ref = await get<{ eventId: string; guestId: string }>(`GUESTLINK#${str(token, 'token', 40)}`, 'META');
+  const g = ref && await get<GuestLink>(`EVENT#${ref.eventId}`, `GLINK#${ref.guestId}`);
+  if (!ref || !g || g.revoked) throw notFound('This link is no longer valid');
+  return { e: await loadEvent(ref.eventId), g };
+}
+/** What the landing animation needs, before anyone is logged in. */
+route('GET', '/api/g/:token', false, async ({ params }) => {
+  const { e, g } = await guestByToken(params.token);
+  return { event: { id: e.id, title: e.title, type: e.type, welcome: e.welcome, splashPhotos: (e.splashPhotos || []).map(photoUrl) }, guest: { name: g.name, message: g.message } };
+});
+/** Logs the link's person in: a session for the synthetic user guest:<id>, joined to the event. */
+route('POST', '/api/g/:token/enter', false, async ({ params, lang }) => {
+  const { e, g } = await guestByToken(params.token);
+  const email = guestEmail(g.guestId);
+  const now = new Date().toISOString();
+  await Promise.all([
+    put({ pk: `USER#${email}`, sk: 'PROFILE', name: g.name, lang, viaLink: true }),
+    put({ pk: `USER#${email}`, sk: `EVENT#${e.id}`, eventId: e.id, title: e.title, role: 'guest', joinedAt: g.openedAt || now }),
+    put({ pk: `EVENT#${e.id}`, sk: `MEMBER#${email}`, email, name: g.name, role: 'guest', joinedAt: g.openedAt || now }),
+    put({ pk: `EVENT#${e.id}`, sk: `GLINK#${g.guestId}`, ...g, openedAt: g.openedAt || now }),
+  ]);
+  return { token: signToken(email, g.name), user: { email, name: g.name, isAdmin: false }, eventId: e.id };
+});
+
 route('GET', '/api/events', true, async ({ me }) => {
   const mine = await queryPrefix<{ eventId: string; title: string; role: Role }>(`USER#${me!.email}`, 'EVENT#');
   return { events: mine.map((m) => ({ id: m.eventId, title: m.title, role: m.role })) };
@@ -439,11 +501,13 @@ route('POST', '/api/events/:eventId/vouchers', true, async ({ me, params, body }
 /** Owner dashboard: who joined, vouchers. Names only when surprise mode is off. */
 route('GET', '/api/events/:eventId/admin', true, async ({ me, params }) => {
   const e = await requireManage(me!, params.eventId);
-  const [members, vouchers] = await Promise.all([
+  const [members, vouchers, links] = await Promise.all([
     queryPrefix<{ email: string; name: string; role: Role; joinedAt: string }>(`EVENT#${e.id}`, 'MEMBER#'),
     queryPrefix<Voucher>(`EVENT#${e.id}`, 'VOUCHER#'),
+    queryPrefix<GuestLink>(`EVENT#${e.id}`, 'GLINK#'),
   ]);
   return {
+    links: links.sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(guestLinkView),
     guests: members.filter((m) => m.role === 'guest').map((m) => ({ name: m.name, email: m.email, joinedAt: m.joinedAt })),
     vouchers: vouchers.reverse().map((v) => e.showClaimers
       ? { id: v.id, store: v.store, amount: v.amount, message: v.message, name: v.name, createdAt: v.createdAt }

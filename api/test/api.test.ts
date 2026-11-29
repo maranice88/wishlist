@@ -195,3 +195,30 @@ test('per-guest limit: caps picks + vouchers, pricier items are voucher-only', a
   assert.equal((await call('PATCH', `/api/events/${ev.id}`, { maxPerGuest: 0 }, admin)).status, 200);
   assert.equal((await call('POST', `/api/events/${ev.id}/items/${vacuum}/claim`, {}, lena)).status, 200);
 });
+
+test('personal guest links: enter without email, pick, revoke and rotate', async () => {
+  const c = await call('POST', `/api/events/${eventId}/guests`, { name: 'Auntie Mala', message: 'We saved you the comfy chair!' }, admin);
+  assert.equal(c.status, 200, JSON.stringify(c.body));
+  const token = c.body.guest.url.split('/g/')[1];
+  assert.equal((await call('POST', `/api/events/${eventId}/guests`, { name: 'X' }, priya)).status, 403);
+  const land = await call('GET', `/api/g/${token}`);
+  assert.equal(land.status, 200); assert.equal(land.body.guest.name, 'Auntie Mala'); assert.equal(land.body.event.id, eventId);
+  const enter = await call('POST', `/api/g/${token}/enter`);
+  assert.equal(enter.status, 200); assert.equal(enter.body.eventId, eventId); assert.equal(enter.body.user.isAdmin, false);
+  const mala = enter.body.token as string;
+  const list = await call('GET', `/api/events/${eventId}`, undefined, mala);
+  assert.equal(list.status, 200); assert.equal(list.body.canManage, false);
+  const it = (await call('POST', `/api/events/${eventId}/items`, { name: 'Comfy chair', room: 'Living', price: 'CHF 90' }, admin)).body.item;
+  assert.equal((await call('POST', `/api/events/${eventId}/items/${it.id}/claim`, {}, mala)).status, 200);
+  const adm = await call('GET', `/api/events/${eventId}/admin`, undefined, admin);
+  assert.ok(adm.body.links.some((l: any) => l.name === 'Auntie Mala' && l.openedAt));
+  assert.ok(adm.body.guests.some((g: any) => g.name === 'Auntie Mala'));
+  // rotate: old link dead, new one works; revoke: dead
+  const rot = await call('POST', `/api/events/${eventId}/guests/${c.body.guest.id}/rotate`, {}, admin);
+  assert.equal((await call('GET', `/api/g/${token}`)).status, 404);
+  const token2 = rot.body.guest.url.split('/g/')[1];
+  assert.equal((await call('GET', `/api/g/${token2}`)).status, 200);
+  assert.equal((await call('DELETE', `/api/events/${eventId}/guests/${c.body.guest.id}`, undefined, admin)).status, 200);
+  assert.equal((await call('GET', `/api/g/${token2}`)).status, 404);
+  assert.equal((await call('GET', '/api/g/nope')).status, 404);
+});

@@ -25,9 +25,12 @@ Built to host several events later (birthday, wedding…), so everything is keye
 | `EVENT#id` | `ITEM#id` | name, room, price, qty, claimedQty, claims{email:n}, claimNames, note, links[], image, priority |
 | `EVENT#id` | `STORE#id` / `VOUCHER#ts` / `MEMBER#email` | voucher stores, reported vouchers, guests |
 | `INVITE#code` | `META` | eventId |
+| `EVENT#id` | `GLINK#guestId` | personal guest link: token, name, message, openedAt, revoked |
+| `GUESTLINK#token` | `META` | eventId, guestId (deleted on rotate/revoke) |
 
 Claiming is a single conditional UpdateItem on the item (`qty = :qty AND claimedQty <= :qty - n`), never two writes.
-Guests never receive other people's names. Owners get names only when `showClaimers` is on (surprise mode off).
+Personal links (`/g/:token`) log a named guest in without email as the synthetic user `guest:<guestId>` (same claims/vouchers/budget
+rules as everyone else; never an admin). Guests never receive other people's names. Owners get names only when `showClaimers` is on (surprise mode off).
 Per-guest limit: `maxPerGuest` (default 200 for new lists) caps a guest's picks × `priceNum(price)` plus their vouchers;
 items whose parsed price exceeds it are voucher-only. Prices stay free text, `priceNum` reads the first number.
 

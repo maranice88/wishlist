@@ -10,6 +10,7 @@ import Wishlist from './pages/Wishlist';
 import ItemPage from './pages/ItemPage';
 import Vouchers from './pages/Vouchers';
 import Thanks from './pages/Thanks';
+import GuestLink from './pages/GuestLink';
 import AdminEvent from './pages/AdminEvent';
 import ItemForm from './pages/ItemForm';
 
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/i/:code" element={<Login />} />
+        <Route path="/g/:token" element={<GuestLink />} />
         <Route path="/" element={<Private><Home /></Private>} />
         <Route path="/admin" element={<Private><Home /></Private>} />
         <Route path="/e/:eventId" element={<Private><Wishlist /></Private>} />
