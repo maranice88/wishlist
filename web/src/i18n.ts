@@ -38,7 +38,7 @@ const en: Record<string, string> = {
 
   'login.invited': "You're invited", 'login.welcomeBack': 'Welcome back', 'login.defaultTitle': 'Our wishlist',
   'login.intro': 'Pick something from the wishlist — once you pick it, nobody else can.',
-  'login.name': 'Your name', 'login.namePh': 'e.g. Priya', 'login.email': 'Email', 'login.sending': 'Sending…', 'login.send': 'Send me a login code',
+  'login.name': 'Your name', 'login.namePh': 'First and last name', 'login.email': 'Email', 'login.sending': 'Sending…', 'login.send': 'Send me a login code',
   'login.codeLabel': '6-digit code sent to {email}', 'login.checking': 'Checking…', 'login.open': 'Open the wishlist', 'login.otherEmail': 'Use a different email',
   'login.footer': "No password needed. Check your spam folder if the code doesn't arrive.",
 
@@ -116,7 +116,7 @@ const de: Record<string, string> = {
 
   'login.invited': 'Du bist eingeladen', 'login.welcomeBack': 'Willkommen zurück', 'login.defaultTitle': 'Unsere Wunschliste',
   'login.intro': 'Such dir etwas von der Wunschliste aus – sobald du es wählst, kann es niemand sonst mehr nehmen.',
-  'login.name': 'Dein Name', 'login.namePh': 'z.B. Priya', 'login.email': 'E-Mail', 'login.sending': 'Wird gesendet…', 'login.send': 'Code per E-Mail schicken',
+  'login.name': 'Dein Name', 'login.namePh': 'Vor- und Nachname', 'login.email': 'E-Mail', 'login.sending': 'Wird gesendet…', 'login.send': 'Code per E-Mail schicken',
   'login.codeLabel': '6-stelliger Code, gesendet an {email}', 'login.checking': 'Wird geprüft…', 'login.open': 'Wunschliste öffnen', 'login.otherEmail': 'Andere E-Mail verwenden',
   'login.footer': 'Kein Passwort nötig. Schau im Spam-Ordner nach, falls der Code nicht ankommt.',
 
