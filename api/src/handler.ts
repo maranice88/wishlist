@@ -215,7 +215,7 @@ route('GET', '/api/invite/:code', false, async ({ params }) => {
   const inv = await get<{ eventId: string }>(`INVITE#${params.code}`, 'META');
   if (!inv) throw notFound('This invite link is not valid');
   const e = await loadEvent(inv.eventId);
-  return { event: { id: e.id, title: e.title, type: e.type, welcome: e.welcome } };
+  return { event: { id: e.id, title: e.title, type: e.type, welcome: e.welcome, splashPhotos: (e.splashPhotos || []).map(photoUrl) } };
 });
 
 route('POST', '/api/join', true, async ({ me, body }) => {

@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, uploadPhoto, type Store } from '../api';
+import { api, priceNum, uploadPhoto, voucherOnly, type Store } from '../api';
 import { BackButton, ErrorNote, Loading, Screen, Thumb } from '../ui';
+import { tintFor } from './Wishlist';
 import { useEventData } from './Wishlist';
 import { t, useT } from '../i18n';
 
@@ -45,7 +46,7 @@ export default function AdminEvent() {
     setBusy(true); setError(''); setSaved('');
     try { await fn(); if (msg) setSaved(msg); reload(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
-  const saveSettings = (e: FormEvent) => { e.preventDefault(); run(() => api('PATCH', `/events/${eventId}`, { ...form, maxPerGuest: Math.max(0, Math.round(Number(form.maxPerGuest) || 0)), splashPhotos: photos }), t('a.saved')); };
+  const saveSettings = (e: FormEvent) => { e.preventDefault(); run(() => api('PATCH', `/events/${eventId}`, { ...form, showClaimers: data!.event.showClaimers, maxPerGuest: Math.max(0, Math.round(Number(form.maxPerGuest) || 0)), splashPhotos: photos }), t('a.saved')); };
   async function addPhoto(file?: File) {
     if (!file) return;
     await run(async () => {
@@ -73,53 +74,72 @@ export default function AdminEvent() {
   return (
     <Screen>
       <div className="top">
-        <div className="row">
-          <BackButton to={`/e/${eventId}`} label={t('a.back')} />
-          <div className="grow">
-            <span className="admin-badge">ADMIN</span>
-            <h1 style={{ fontSize: 22, marginTop: 6 }}>{data.event.title}</h1>
+        <div className="row between">
+          <div className="row">
+            <BackButton to={`/e/${eventId}`} label={t('a.back')} />
+            <div className="stack" style={{ gap: 0 }}>
+              <span className="tiny">{t('a.ownerView')}</span>
+              <h1 style={{ fontSize: 22 }}>{data.event.title}</h1>
+            </div>
           </div>
+          <Link to={`/admin/e/${eventId}/item/new`} className="btn dark sm" style={{ gap: 6 }}>+ {t('a.item')}</Link>
         </div>
-        <div className="card row between small"><span><b>{t('wl.picked', { claimed: data.stats.claimedQty, total: data.stats.totalQty })}</b></span><span>{t('a.guestsVouchers', { g: admin?.guests.length ?? 0, v: admin?.vouchers.length ?? 0 })}</span></div>
+        <div className="grid3">
+          <div className="tile green"><b>{data.stats.claimedQty}<small>/{data.stats.totalQty}</small></b><span>{t('a.giftsPicked')}</span></div>
+          <div className="tile"><b>{admin?.guests.length ?? 0}</b><span>{t('a.guestsJoined')}</span></div>
+          <div className="tile"><b>{Math.round((admin?.vouchers || []).reduce((a, v) => a + priceNum(v.amount), 0))}</b><span>{t('a.chfVouchers')}</span></div>
+        </div>
+        <div className="card row between">
+          <div className="stack" style={{ gap: 2, minWidth: 0 }}>
+            <b style={{ fontSize: 14 }}>{t('a.surprise')}</b>
+            <span className="tiny">{data.event.showClaimers ? t('a.surpriseOff') : t('a.surpriseOn')}</span>
+          </div>
+          <button type="button" className={`toggle ${data.event.showClaimers ? '' : 'on'}`} role="switch" aria-checked={!data.event.showClaimers} aria-label={t('a.surprise')} disabled={busy}
+            onClick={() => run(() => api('PATCH', `/events/${eventId}`, { showClaimers: !data.event.showClaimers }))} />
+        </div>
+        <div className="card row" style={{ border: '1px dashed #B9C9BF', gap: 12 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--green-soft)', color: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }} aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>
+          </div>
+          <div className="stack grow" style={{ gap: 2, minWidth: 0 }}>
+            <b style={{ fontSize: 14 }}>{t('a.invite')}</b>
+            <input className="tiny" readOnly value={inviteUrl} aria-label={t('a.invite')} onFocus={(e) => e.target.select()} style={{ border: 0, background: 'none', padding: 0, width: '100%', fontFamily: 'inherit' }} />
+          </div>
+          <button className="btn sm" style={{ height: 36, padding: '0 12px', fontSize: 13 }} onClick={share}>{copied ? t('a.copied') : t('a.share')}</button>
+        </div>
         <ErrorNote error={error} />
         {saved && <p className="small" style={{ color: 'var(--green)', margin: 0 }} role="status">{saved}</p>}
       </div>
 
       <div className="pad stack" style={{ gap: 28, paddingTop: 4 }}>
         <section className="section">
-          <h2>{t('a.invite')}</h2>
-          <div className="copy">
-            <input className="input" readOnly value={inviteUrl} aria-label={t('a.invite')} onFocus={(e) => e.target.select()} />
-            <button className="btn sm" onClick={share}>{copied ? t('a.copied') : t('a.share')}</button>
-          </div>
-          <p className="tiny" style={{ margin: 0 }}>{t('a.inviteHint')}</p>
-        </section>
-
-        <section className="section">
-          <div className="row between"><h2>{t('a.items', { n: data.items.length })}</h2><Link to={`/admin/e/${eventId}/item/new`} className="btn sm">{t('a.addItem')}</Link></div>
-          {data.items.map((it) => (
-            <Link key={it.id} to={`/admin/e/${eventId}/item/${it.id}`} className="item" style={{ textDecoration: 'none', color: 'var(--ink)' }}>
-              <Thumb src={it.image} seed={it.id} size={56} />
-              <div className="info">
-                <span className="name">{it.name}</span>
-                <span className="small muted">{it.room}{it.price ? ` · ${it.price}` : ''} · {t('a.pickedCount', { c: it.claimedQty, q: it.qty })}</span>
-                {it.claimers?.length ? <span className="tiny">{t('a.by', { names: it.claimers.map((c) => `${c.name}${it.qty > 1 ? ` (${c.qty})` : ''}`).join(', ') })}</span> : null}
-              </div>
-              <span className="muted" aria-hidden="true">›</span>
-            </Link>
-          ))}
+          <h2>{t('a.items', { n: data.items.length })}</h2>
+          {data.items.map((it) => {
+            const pricey = voucherOnly(it.price, data.event.maxPerGuest || 0);
+            const full = it.claimedQty >= it.qty;
+            return (
+              <Link key={it.id} to={`/admin/e/${eventId}/item/${it.id}`} className="item" style={{ textDecoration: 'none', color: 'var(--ink)' }}>
+                <div style={{ width: 44, height: 44, borderRadius: 10, background: tintFor(it.id), overflow: 'hidden', flexShrink: 0 }}>{it.image ? <Thumb src={it.image} seed={it.id} size={44} /> : null}</div>
+                <div className="info">
+                  <span className="name" style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{it.name}</span>
+                  <span className="tiny">{it.price ? `${it.price} · ` : ''}{it.room}{it.priority === 3 ? ` · ${t('prio.3')}` : ''}{pricey ? ` · ${t('a.aboveLimit', { max: data.event.maxPerGuest })}` : ''}</span>
+                  {it.claimers?.length ? <span className="tiny">{t('a.by', { names: it.claimers.map((c) => `${c.name}${it.qty > 1 ? ` (${c.qty})` : ''}`).join(', ') })}</span> : null}
+                </div>
+                {pricey ? <span className="pill">{t('a.voucherOnly')}</span>
+                  : full ? <span className="pill soft">{t('a.pickedPill')}</span>
+                  : it.claimedQty > 0 ? <span className="pill gold">{it.claimedQty}/{it.qty}</span>
+                  : <span className="pill">{t('a.open')}</span>}
+              </Link>
+            );
+          })}
         </section>
 
         <form className="section" onSubmit={saveSettings}>
-          <h2>{t('a.settings')}</h2>
+          <h2>{t('a.more')}</h2>
           <div className="field"><label className="lbl" htmlFor="et">{t('a.title')}</label><input id="et" className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={80} required /></div>
           <div className="field"><label className="lbl" htmlFor="ew">{t('a.welcome')}</label><textarea id="ew" className="input" rows={2} value={form.welcome} onChange={(e) => setForm({ ...form, welcome: e.target.value })} maxLength={300} placeholder={t('a.welcomePh')} /></div>
           <div className="field"><label className="lbl" htmlFor="ea">{t('a.address')}</label><textarea id="ea" className="input" rows={2} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} maxLength={300} /></div>
           <div className="field"><label className="lbl" htmlFor="emax">{t('a.maxPerGuest')}</label><input id="emax" className="input" type="number" inputMode="numeric" min={0} max={100000} step={10} value={form.maxPerGuest} onChange={(e) => setForm({ ...form, maxPerGuest: e.target.value })} /><span className="small muted">{t('a.maxHint')}</span></div>
-          <label className="switch card">
-            <span><b>{t('a.showWho')}</b><br /><span className="small muted">{t('a.showWhoHint')}</span></span>
-            <input type="checkbox" checked={form.showClaimers} onChange={(e) => setForm({ ...form, showClaimers: e.target.checked })} />
-          </label>
           <button className="btn" disabled={busy}>{t('a.saveSettings')}</button>
         </form>
 

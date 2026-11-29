@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, getUser, voucherOnly, type EventData, type Item } from '../api';
-import { ErrorNote, IconCheck, IconGift, IconHome, IconSettings, LangSwitch, Loading, Screen, Thumb } from '../ui';
+import { ErrorNote, IconCheck, IconGift, IconHome, IconPhoto, IconSettings, LangSwitch, Loading, Screen } from '../ui';
 import { useT } from '../i18n';
 
 export function useEventData(eventId?: string) {
@@ -27,6 +27,24 @@ export async function unclaim(eventId: string, item: Item): Promise<Item> {
   return (await api<{ item: Item }>('DELETE', `/events/${eventId}/items/${item.id}/claim`)).item;
 }
 
+const TINTS = ['#E6EEE9', '#F1E8DC', '#E3E6EC', '#ECE9E3', '#E9E1D3', '#DDE3EC'];
+export const tintFor = (seed: string) => TINTS[[...seed].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
+
+/** Budget ring: spent/max in gold when a limit is set, otherwise picked/total in white. */
+function Ring({ value, max, label, sub }: { value: number; max: number; label: string; sub: string }) {
+  const r = 31, c = 2 * Math.PI * r;
+  const pct = max > 0 ? Math.min(1, value / max) : 0;
+  return (
+    <div className="ring" role="img" aria-label={`${label} ${sub}`}>
+      <svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true">
+        <circle cx="36" cy="36" r={r} fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" strokeWidth="6" />
+        <circle className="glow" cx="36" cy="36" r={r} fill="none" stroke="var(--gold)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} transform="rotate(-90 36 36)" />
+      </svg>
+      <div className="in"><b>{label}</b><span>{sub}</span></div>
+    </div>
+  );
+}
+
 export default function Wishlist() {
   const { eventId } = useParams();
   const { data, setData, error, setError, reload } = useEventData(eventId);
@@ -36,18 +54,23 @@ export default function Wishlist() {
   const user = getUser();
   const t = useT();
 
-  const rooms = useMemo(() => ['All', ...Array.from(new Set((data?.items || []).map((i) => i.room)))], [data]);
+  const rooms = useMemo(() => {
+    const counts = new Map<string, number>();
+    (data?.items || []).forEach((i) => counts.set(i.room, (counts.get(i.room) || 0) + 1));
+    return [['All', data?.items.length || 0] as [string, number], ...Array.from(counts.entries())];
+  }, [data]);
   if (error && !data) return <Screen className="pad"><ErrorNote error={error} /><Link to="/">{t('back')}</Link></Screen>;
   if (!data) return <Loading />;
 
   const items = data.items.filter((i) => (room === 'All' || i.room === room) && (!onlyMine || i.mine > 0));
-  const pct = data.stats.totalQty ? Math.round((data.stats.claimedQty / data.stats.totalQty) * 100) : 0;
   const max = data.event.maxPerGuest || 0;
+  const photo = data.event.splashPhotos[0];
+  const owner = data.event.title;
 
   async function toggle(item: Item) {
     setBusy(item.id); setError('');
     try {
-      const updated = item.mine > 0 ? await unclaim(eventId!, item) : await claim(eventId!, item, item.qty > 1 ? Math.min(1, item.remaining) : 1);
+      const updated = item.mine > 0 ? await unclaim(eventId!, item) : await claim(eventId!, item, 1);
       setData((d) => d && { ...d, items: d.items.map((i) => (i.id === updated.id ? { ...i, ...updated } : i)) });
       reload();
     } catch (e) { setError((e as Error).message); reload(); } finally { setBusy(''); }
@@ -55,58 +78,70 @@ export default function Wishlist() {
 
   return (
     <Screen>
-      <div className="top">
-        <div className="row between">
-          <div>
-            <p className="small muted" style={{ margin: 0 }}>{t('hi', { name: user?.name || '' })}</p>
-            <h1 style={{ fontSize: 26, marginTop: 2 }}>{data.event.title}</h1>
-          </div>
+      <header className="photo-head">
+        {photo && <img src={photo} alt="" />}
+        <div className="scrim" />
+        <div className="bar">
+          <span className="pill glass" style={{ color: '#fff', letterSpacing: '.04em', textTransform: 'uppercase', padding: '6px 10px', fontSize: 12 }}>{t(`type.${data.event.type}`)}</span>
           <div className="row" style={{ gap: 8 }}>
-            <LangSwitch />
-            {data.canManage && <Link to={`/admin/e/${eventId}`} className="round-btn" aria-label={t('wl.manage')}><IconSettings size={20} /></Link>}
+            <LangSwitch className="glass" />
+            {data.canManage && <Link to={`/admin/e/${eventId}`} className="round-btn glass" style={{ width: 36, height: 36 }} aria-label={t('wl.manage')}><IconSettings size={18} /></Link>}
           </div>
         </div>
-        <div className="card stack" style={{ gap: 8 }}>
-          <div className="row between small"><b>{t('wl.picked', { claimed: data.stats.claimedQty, total: data.stats.totalQty })}</b><span className="muted">{max > 0 ? t('wl.budget', { spent: Math.round(data.stats.spent), max }) : t('wl.yourPicks', { n: data.stats.mine })}</span></div>
-          <div className="progress"><div style={{ width: `${pct}%` }} /></div>
-        </div>
-        {rooms.length > 2 && (
-          <div className="chips">
-            {rooms.map((r) => <button key={r} className={`chip ${room === r ? 'on' : ''}`} onClick={() => setRoom(r)}>{r === 'All' ? t('wl.all') : r}</button>)}
+        <div className="foot">
+          <div className="stack" style={{ gap: 4, minWidth: 0 }}>
+            <span className="sub">{t('hi', { name: user?.name || '' })}</span>
+            <h1>{owner}</h1>
+            <span className="sub" style={{ marginTop: 4 }}>{t('wl.summary', { claimed: data.stats.claimedQty, total: data.stats.totalQty })}</span>
           </div>
-        )}
-        <ErrorNote error={error} />
-      </div>
+          {max > 0
+            ? <Ring value={data.stats.spent} max={max} label={String(Math.round(data.stats.spent))} sub={t('wl.ofMax', { max })} />
+            : <Ring value={data.stats.claimedQty} max={data.stats.totalQty} label={String(data.stats.mine)} sub={t('wl.myPicks')} />}
+        </div>
+      </header>
 
-      <div className="list grow">
-        {items.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 24 }}>{onlyMine ? t('wl.emptyMine') : t('wl.empty')}</p>}
+      {rooms.length > 2 && (
+        <div className="chips" style={{ padding: '14px 16px 2px' }}>
+          {rooms.map(([r, n]) => <button key={r} className={`chip ${room === r ? 'on' : ''}`} onClick={() => setRoom(r)}>{r === 'All' ? t('wl.all') : r} · {n}</button>)}
+        </div>
+      )}
+      {error && <div style={{ padding: '10px 20px 0' }}><ErrorNote error={error} /></div>}
+
+      <div className="cards grow">
+        {items.length === 0 && <p className="muted" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 24 }}>{onlyMine ? t('wl.emptyMine') : t('wl.empty')}</p>}
         {items.map((it) => {
           const taken = it.remaining === 0 && it.mine === 0;
           const pricey = !taken && it.mine === 0 && voucherOnly(it.price, max);
-          const meta = taken ? t('wl.alreadyPicked')
-            : pricey ? `${it.price} · ${t('wl.overLimit', { max })}`
-            : it.mine > 0 ? `${it.price ? it.price + ' · ' : ''}${it.qty > 1 ? t('wl.youPicked', { n: it.mine }) : t('wl.pickedByYou')}`
-            : it.qty > 1 ? `${it.price ? it.price + ' · ' : ''}${t('wl.left', { remaining: it.remaining, qty: it.qty })}` : it.price;
+          const href = `/e/${eventId}/item/${it.id}`;
+          const badge = taken ? <span className="pill white">{t('wl.alreadyPicked')}</span>
+            : it.mine > 0 ? <span className="pill green"><IconCheck size={10} strokeWidth={3} />{t('wl.yours')}</span>
+            : it.priority === 3 ? <span className="pill dark">{t('prio.3')}</span>
+            : it.qty > 1 ? <span className="pill white">{t('wl.left', { remaining: it.remaining, qty: it.qty })}</span> : null;
           return (
-            <div key={it.id} className={`item ${taken ? 'taken' : ''}`}>
-              <Link to={`/e/${eventId}/item/${it.id}`} aria-label={it.name}><Thumb src={it.image} seed={it.id} /></Link>
-              <div className="info">
-                <span className="eyebrow">{it.room}</span>
-                <Link to={`/e/${eventId}/item/${it.id}`} className="name">{it.name}</Link>
-                <span className="small muted">{meta}</span>
+            <article key={it.id} className={`pcard ${taken ? 'taken' : ''} ${it.mine > 0 ? 'mine' : ''}`}>
+              <Link to={href} className="img" style={{ background: tintFor(it.id) }} aria-label={it.name}>
+                {it.image ? <img src={it.image} alt="" loading="lazy" /> : <IconPhoto size={40} style={{ opacity: 0.35, color: 'var(--green)' }} />}
+                {badge}
+              </Link>
+              <div className="body">
+                <div className="meta">
+                  <span className="eyebrow">{it.room}</span>
+                  <Link to={href} className="name">{it.name}</Link>
+                  {it.price && <span className="price">{it.price}{it.qty > 1 && <> <small>{t('wl.each')}</small></>}</span>}
+                </div>
+                {pricey
+                  ? <Link to={`/e/${eventId}/vouchers`} className="pick">{t('wl.voucher')}</Link>
+                  : it.qty > 1 && it.mine === 0 && !taken
+                  ? <Link to={href} className="pick">{t('wl.pick')}</Link>
+                  : <button className={`pick ${taken ? 'taken' : it.mine > 0 ? 'mine' : ''}`} disabled={taken || busy === it.id} onClick={() => toggle(it)}>
+                      {taken ? t('wl.taken') : busy === it.id ? '…' : it.mine > 0 ? t('wl.undo') : t('wl.pick')}
+                    </button>}
               </div>
-              {pricey
-                ? <Link to={`/e/${eventId}/vouchers`} className="pick" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('wl.voucher')}</Link>
-                : it.qty > 1 && it.mine === 0 && !taken
-                ? <Link to={`/e/${eventId}/item/${it.id}`} className="pick" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('wl.pick')}</Link>
-                : <button className={`pick ${taken ? 'taken' : it.mine > 0 ? 'mine' : ''}`} disabled={taken || busy === it.id} onClick={() => toggle(it)}>
-                    {taken ? t('wl.taken') : busy === it.id ? '…' : it.mine > 0 ? t('wl.undo') : t('wl.pick')}
-                  </button>}
-            </div>
+            </article>
           );
         })}
         {data.stores.length > 0 && (
-          <Link to={`/e/${eventId}/vouchers`} className="dashed" style={{ marginTop: 6 }}>
+          <Link to={`/e/${eventId}/vouchers`} className="dashed" style={{ gridColumn: '1 / -1', marginTop: 4 }}>
             <IconGift size={24} style={{ color: 'var(--green)' }} />
             <span className="grow" style={{ fontSize: 14 }}><b>{t('wl.cantFind')}</b><br /><span className="muted">{t('wl.voucherInstead')}</span></span>
             <span aria-hidden="true" className="muted">›</span>

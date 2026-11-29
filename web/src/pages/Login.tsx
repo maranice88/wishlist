@@ -1,15 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, getUser, setSession, type User } from '../api';
-import { ErrorNote, IconHome, LangSwitch, Screen } from '../ui';
+import { ErrorNote, IconHome, LangSwitch } from '../ui';
 import { useT } from '../i18n';
+
+interface Invite { id: string; title: string; welcome: string; splashPhotos?: string[] }
 
 /** Handles both /login and invite links /i/:code. After login an invite is joined and the splash shown. */
 export default function Login() {
   const { code: inviteCode } = useParams();
   const [search] = useSearchParams();
   const nav = useNavigate();
-  const [invite, setInvite] = useState<{ id: string; title: string; welcome: string } | null>(null);
+  const [invite, setInvite] = useState<Invite | null>(null);
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -55,50 +57,52 @@ export default function Login() {
   }
 
   const title = invite?.title || t('login.defaultTitle');
+  const photo = invite?.splashPhotos?.[0];
   return (
-    <Screen className="pad">
-      <div style={{ paddingTop: 52, display: 'flex', flexDirection: 'column', flex: 1 }}>
+    <>
+      <div className="login-bg" aria-hidden="true">{photo && <img src={photo} alt="" />}<div className="scrim" /></div>
+      <div className="login" style={{ maxWidth: 560, margin: '0 auto' }}>
         <div className="row between">
-          <div style={{ width: 64, height: 64, borderRadius: 18, background: 'var(--green)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <IconHome size={32} />
-          </div>
-          <LangSwitch />
+          <span className="brand"><IconHome size={22} />{t('login.brand')}</span>
+          <LangSwitch className="glass" />
         </div>
-        <p className="muted" style={{ margin: '32px 0 6px', fontSize: 14, fontWeight: 500 }}>{inviteCode ? t('login.invited') : t('login.welcomeBack')}</p>
-        <h1 style={{ fontSize: 34, lineHeight: 1.1 }}>{title}</h1>
-        <p className="muted" style={{ margin: '14px 0 0', fontSize: 15, lineHeight: 1.5 }}>
-          {invite?.welcome || t('login.intro')}
-        </p>
 
-        {step === 'email' ? (
-          <form onSubmit={sendCode} className="stack" style={{ marginTop: 36 }}>
-            <div className="field">
-              <label className="lbl" htmlFor="name">{t('login.name')}</label>
-              <input id="name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('login.namePh')} autoComplete="name" required maxLength={60} />
-            </div>
-            <div className="field">
-              <label className="lbl" htmlFor="email">{t('login.email')}</label>
-              <input id="email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required />
-            </div>
-            <ErrorNote error={error} />
-            <button className="btn" disabled={busy}>{busy ? t('login.sending') : t('login.send')}</button>
-          </form>
-        ) : (
-          <form onSubmit={verify} className="stack" style={{ marginTop: 36 }}>
-            <div className="field">
-              <label className="lbl" htmlFor="code">{t('login.codeLabel', { email })}</label>
-              <input id="code" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="• • • • • •" style={{ fontSize: 22, letterSpacing: '0.4em', borderColor: 'var(--green)' }} required autoFocus />
-            </div>
-            <ErrorNote error={error} />
-            <button className="btn" disabled={busy || code.length !== 6}>{busy ? t('login.checking') : t('login.open')}</button>
-            <button type="button" className="btn ghost" onClick={() => { setStep('email'); setCode(''); setError(''); }}>{t('login.otherEmail')}</button>
-          </form>
-        )}
-        <p className="tiny" style={{ marginTop: 'auto', paddingTop: 24, textAlign: 'center', lineHeight: 1.5 }}>
-          {t('login.footer')}
-        </p>
+        <div className="stack" style={{ marginTop: 'auto', gap: 18 }}>
+          <div className="stack" style={{ gap: 8 }}>
+            <span className="pill glass" style={{ color: '#fff', width: 'fit-content', padding: '6px 10px', fontSize: 12, letterSpacing: '.04em', textTransform: 'uppercase' }}>{inviteCode ? t('login.pill') : t('login.welcomeBack')}</span>
+            <h1>{title}</h1>
+            <p className="lead">{invite?.welcome || t('login.intro')}</p>
+          </div>
+
+          {step === 'email' ? (
+            <form onSubmit={sendCode}>
+              <div className="field">
+                <label className="lbl" htmlFor="name">{t('login.name')}</label>
+                <input id="name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('login.namePh')} autoComplete="name" required maxLength={60} />
+              </div>
+              <div className="field">
+                <label className="lbl" htmlFor="email">{t('login.email')}</label>
+                <input id="email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required />
+              </div>
+              <ErrorNote error={error} />
+              <button className="btn" disabled={busy}>{busy ? t('login.sending') : t('login.send')}</button>
+              <span className="tiny" style={{ textAlign: 'center' }}>{inviteCode ? t('login.private') : t('login.footer')}</span>
+            </form>
+          ) : (
+            <form onSubmit={verify}>
+              <div className="field">
+                <label className="lbl" htmlFor="code">{t('login.codeLabel', { email })}</label>
+                <input id="code" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="• • • • • •" style={{ fontSize: 22, letterSpacing: '0.4em', borderColor: 'var(--green)', height: 56 }} required autoFocus />
+              </div>
+              <ErrorNote error={error} />
+              <button className="btn" disabled={busy || code.length !== 6}>{busy ? t('login.checking') : t('login.open')}</button>
+              <button type="button" className="btn ghost" onClick={() => { setStep('email'); setCode(''); setError(''); }}>{t('login.otherEmail')}</button>
+              <span className="tiny" style={{ textAlign: 'center' }}>{t('login.footer')}</span>
+            </form>
+          )}
+        </div>
       </div>
-    </Screen>
+    </>
   );
 }

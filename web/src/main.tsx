@@ -9,6 +9,7 @@ import Splash from './pages/Splash';
 import Wishlist from './pages/Wishlist';
 import ItemPage from './pages/ItemPage';
 import Vouchers from './pages/Vouchers';
+import Thanks from './pages/Thanks';
 import AdminEvent from './pages/AdminEvent';
 import ItemForm from './pages/ItemForm';
 
@@ -28,6 +29,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/e/:eventId/welcome" element={<Private><Splash /></Private>} />
         <Route path="/e/:eventId/item/:itemId" element={<Private><ItemPage /></Private>} />
         <Route path="/e/:eventId/vouchers" element={<Private><Vouchers /></Private>} />
+        <Route path="/e/:eventId/thanks" element={<Private><Thanks /></Private>} />
         <Route path="/admin/e/:eventId" element={<Private><AdminEvent /></Private>} />
         <Route path="/admin/e/:eventId/item/:itemId" element={<Private><ItemForm /></Private>} />
         <Route path="*" element={<Navigate to="/" replace />} />
