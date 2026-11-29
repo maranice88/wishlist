@@ -156,7 +156,16 @@ route('POST', '/api/auth/start', false, async ({ body, lang }) => {
   const code = sixDigitCode();
   await put({ pk: `AUTH#${email}`, sk: 'CODE', codeHash: hashCode(email, code), attempts: 0, sentAt: Date.now(), name, lang, ttl: Math.floor(Date.now() / 1000) + 600 });
   const m = mail.code(lang, name, code);
-  await sendEmail(email, m.subject, m.text);
+  try {
+    await sendEmail(email, m.subject, m.text);
+  } catch (e) {
+    // SES sandbox: only verified recipients can receive mail. Tell the guest what to do instead of a generic 500.
+    if ((e as { name?: string })?.name === 'MessageRejected') {
+      console.error('sendEmail rejected', (e as Error).message);
+      throw new HttpError(503, 'We cannot send email to this address yet. Ask the list owner to add you');
+    }
+    throw e;
+  }
   return { ok: true };
 });
 

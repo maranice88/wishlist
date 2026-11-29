@@ -12,6 +12,7 @@ const exact: Record<string, string> = {
   'Please log in': 'Bitte melde dich an',
   'Not found': 'Nicht gefunden',
   'Something went wrong': 'Etwas ist schiefgelaufen',
+  'We cannot send email to this address yet. Ask the list owner to add you': 'An diese Adresse können wir noch keine E-Mail senden. Bitte den Listenbesitzer, dich freizuschalten',
   'Someone just changed this — please refresh': 'Jemand hat das gerade geändert – bitte neu laden',
   'Invalid body': 'Ungültige Anfrage',
   'Invalid JSON': 'Ungültige Anfrage',
