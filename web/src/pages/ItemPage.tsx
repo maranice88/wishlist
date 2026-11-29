@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { priceNum, voucherOnly } from '../api';
 import { BackButton, ErrorNote, IconPhoto, Loading, Screen } from '../ui';
-import { claim, tintFor, unclaim, useEventData } from './Wishlist';
+import { LimitSheet, claim, tintFor, unclaim, useEventData } from './Wishlist';
 import { useT } from '../i18n';
 
 export default function ItemPage() {
@@ -11,6 +11,7 @@ export default function ItemPage() {
   const { data, setData, error, setError, reload } = useEventData(eventId);
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
+  const [limitSheet, setLimitSheet] = useState(false);
   const t = useT();
   if (!data) return error ? <Screen className="pad"><ErrorNote error={error} /></Screen> : <Loading />;
   const item = data.items.find((i) => i.id === itemId);
@@ -25,18 +26,24 @@ export default function ItemPage() {
   const leftAfter = max > 0 ? Math.round(max - data.stats.spent - unit * n) : 0;
   const ownerPhoto = data.event.splashPhotos[0];
 
+  const left = Math.max(0, Math.round(max - data.stats.spent));
   async function act(kind: 'claim' | 'unclaim') {
+    if (kind === 'claim' && max > 0 && unit > 0 && unit * n > left) { setLimitSheet(true); return; }
     setBusy(true); setError('');
     try {
       const updated = kind === 'claim' ? await claim(eventId!, item!, n) : await unclaim(eventId!, item!);
       setData((d) => d && { ...d, items: d.items.map((i) => (i.id === updated.id ? { ...i, ...updated } : i)) });
       setQty(1);
       if (kind === 'claim') nav(`/e/${eventId}/thanks?item=${item!.id}`);
-    } catch (e) { setError((e as Error).message); reload(); } finally { setBusy(false); }
+    } catch (e) {
+      if (/limit/i.test((e as Error).message)) setLimitSheet(true); else setError((e as Error).message);
+      reload();
+    } finally { setBusy(false); }
   }
 
   return (
     <Screen>
+      <LimitSheet open={limitSheet} onClose={() => setLimitSheet(false)} max={max} left={left} eventId={eventId!} hasStores={data.stores.length > 0} />
       <div className="hero" style={{ background: item.image ? '#fff' : tintFor(item.id) }}>
         {item.image ? <img src={item.image} alt={item.name} style={{ objectFit: 'contain' }} /> : <IconPhoto size={120} style={{ opacity: 0.3, color: 'var(--green)' }} />}
         <BackButton to={`/e/${eventId}`} label={t('backToList')} />

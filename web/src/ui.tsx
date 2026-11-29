@@ -46,6 +46,21 @@ export function ErrorNote({ error }: { error: string }) {
   return <p className="error" role="alert">{error}</p>;
 }
 
+/** Bottom sheet for a short, friendly interruption (e.g. "that's over your budget"). */
+export function Sheet({ open, onClose, title, children, actions }: { open: boolean; onClose: () => void; title: string; children: ReactNode; actions?: ReactNode }) {
+  if (!open) return null;
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg></div>
+        <h2>{title}</h2>
+        <div className="modal-body">{children}</div>
+        <div className="stack" style={{ gap: 8 }}>{actions}</div>
+      </div>
+    </div>
+  );
+}
+
 export function Loading() {
   useLang();
   return <div className="loading" role="status">{t('loading')}</div>;

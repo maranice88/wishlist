@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, getUser, logout, voucherOnly, type EventData, type Item } from '../api';
-import { ErrorNote, IconCheck, IconGift, IconHome, IconLogout, IconPhoto, IconSettings, LangSwitch, Loading, Screen } from '../ui';
+import { api, getUser, logout, priceNum, voucherOnly, type EventData, type Item } from '../api';
+import { ErrorNote, IconCheck, IconGift, IconHome, IconLogout, IconPhoto, IconSettings, LangSwitch, Loading, Screen, Sheet } from '../ui';
 import { useT } from '../i18n';
 
 export function useEventData(eventId?: string) {
@@ -45,6 +45,19 @@ function Ring({ value, max, label, sub }: { value: number; max: number; label: s
   );
 }
 
+/** "That's over your CHF 200" with what's left and the voucher way out. */
+export function LimitSheet({ open, onClose, max, left, eventId, hasStores }: { open: boolean; onClose: () => void; max: number; left: number; eventId: string; hasStores: boolean }) {
+  const t = useT();
+  return (
+    <Sheet open={open} onClose={onClose} title={t('lim.title', { max })} actions={<>
+      {hasStores && left > 0 && <Link to={`/e/${eventId}/vouchers`} className="btn block" onClick={onClose}>{t('lim.voucher')}</Link>}
+      <button className={`btn block ${hasStores && left > 0 ? 'secondary' : ''}`} onClick={onClose}>{t('lim.ok')}</button>
+    </>}>
+      {left > 0 ? t('lim.body', { left }) : t('lim.none', { max })}
+    </Sheet>
+  );
+}
+
 export default function Wishlist() {
   const { eventId } = useParams();
   const nav = useNavigate();
@@ -52,6 +65,7 @@ export default function Wishlist() {
   const [room, setRoom] = useState('All');
   const [onlyMine, setOnlyMine] = useState(false);
   const [busy, setBusy] = useState('');
+  const [limitSheet, setLimitSheet] = useState(false);
   const user = getUser();
   const t = useT();
 
@@ -68,17 +82,26 @@ export default function Wishlist() {
   const photo = data.event.splashPhotos[0];
   const owner = data.event.title;
 
+  const left = Math.max(0, Math.round(max - data.stats.spent));
   async function toggle(item: Item) {
+    if (item.mine === 0 && max > 0) {
+      const unit = priceNum(item.price);
+      if (unit > 0 && unit > left) { setLimitSheet(true); return; }
+    }
     setBusy(item.id); setError('');
     try {
       const updated = item.mine > 0 ? await unclaim(eventId!, item) : await claim(eventId!, item, 1);
       setData((d) => d && { ...d, items: d.items.map((i) => (i.id === updated.id ? { ...i, ...updated } : i)) });
       reload();
-    } catch (e) { setError((e as Error).message); reload(); } finally { setBusy(''); }
+    } catch (e) {
+      if (/limit/i.test((e as Error).message)) setLimitSheet(true); else setError((e as Error).message);
+      reload();
+    } finally { setBusy(''); }
   }
 
   return (
     <Screen>
+      <LimitSheet open={limitSheet} onClose={() => setLimitSheet(false)} max={max} left={left} eventId={eventId!} hasStores={data.stores.length > 0} />
       <header className="photo-head">
         {photo && <img src={photo} alt="" />}
         <div className="scrim" />
