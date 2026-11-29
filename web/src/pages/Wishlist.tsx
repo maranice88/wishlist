@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { api, getUser, voucherOnly, type EventData, type Item } from '../api';
-import { ErrorNote, IconCheck, IconGift, IconHome, IconPhoto, IconSettings, LangSwitch, Loading, Screen } from '../ui';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { api, getUser, logout, voucherOnly, type EventData, type Item } from '../api';
+import { ErrorNote, IconCheck, IconGift, IconHome, IconLogout, IconPhoto, IconSettings, LangSwitch, Loading, Screen } from '../ui';
 import { useT } from '../i18n';
 
 export function useEventData(eventId?: string) {
@@ -47,6 +47,7 @@ function Ring({ value, max, label, sub }: { value: number; max: number; label: s
 
 export default function Wishlist() {
   const { eventId } = useParams();
+  const nav = useNavigate();
   const { data, setData, error, setError, reload } = useEventData(eventId);
   const [room, setRoom] = useState('All');
   const [onlyMine, setOnlyMine] = useState(false);
@@ -86,6 +87,7 @@ export default function Wishlist() {
           <div className="row" style={{ gap: 8 }}>
             <LangSwitch className="glass" />
             {data.canManage && <Link to={`/admin/e/${eventId}`} className="round-btn glass" style={{ width: 36, height: 36 }} aria-label={t('wl.manage')}><IconSettings size={18} /></Link>}
+            <button type="button" className="round-btn glass" style={{ width: 36, height: 36 }} aria-label={t('logout')} title={t('logout')} onClick={() => { logout(); nav('/login', { replace: true }); }}><IconLogout size={18} /></button>
           </div>
         </div>
         <div className="foot">

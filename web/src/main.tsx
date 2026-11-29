@@ -25,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/login" element={<Login />} />
         <Route path="/i/:code" element={<Login />} />
         <Route path="/" element={<Private><Home /></Private>} />
+        <Route path="/admin" element={<Private><Home /></Private>} />
         <Route path="/e/:eventId" element={<Private><Wishlist /></Private>} />
         <Route path="/e/:eventId/welcome" element={<Private><Splash /></Private>} />
         <Route path="/e/:eventId/item/:itemId" element={<Private><ItemPage /></Private>} />

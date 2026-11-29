@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api, getUser, logout } from '../api';
 import { ErrorNote, LangSwitch, Loading, Screen } from '../ui';
 import { useT } from '../i18n';
@@ -11,6 +11,7 @@ const TYPES = ['housewarming', 'birthday', 'wedding', 'baby', 'other'];
 export default function Home() {
   const user = getUser();
   const nav = useNavigate();
+  const onAdminPath = useLocation().pathname === '/admin';
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
@@ -22,7 +23,8 @@ export default function Home() {
   useEffect(() => { if (user) api<{ events: Ev[] }>('GET', '/events').then((r) => setEvents(r.events)).catch((e) => setError(e.message)); }, []);
   if (!user) return <Navigate to="/login" replace />;
   if (!events) return error ? <Screen className="pad"><ErrorNote error={error} /></Screen> : <Loading />;
-  if (!user.isAdmin && events.length === 1) return <Navigate to={`/e/${events[0].id}`} replace />;
+  // /admin is the owners' entry point: it always shows the list overview, never jumps into a list
+  if (!user.isAdmin && events.length === 1 && !onAdminPath) return <Navigate to={`/e/${events[0].id}`} replace />;
 
   async function create(e: FormEvent) {
     e.preventDefault();
