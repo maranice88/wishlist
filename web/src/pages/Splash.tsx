@@ -24,8 +24,10 @@ export default function Splash() {
   return (
     <div className="screen wel">
       <div className="wel-hero">
-        {p1 && <img className="wel-photo" src={p1} alt="" />}
-        <div className="wel-fade" aria-hidden="true" />
+        <div className="wel-clip">
+          {p1 && <img className="wel-photo" src={p1} alt="" />}
+          <div className="wel-fade" aria-hidden="true" />
+        </div>
         <Link to={`/e/${eventId}`} className="pill glass wel-skip">{t('splash.skip')}</Link>
         {p2 && <img className="wel-badge" src={p2} alt="" />}
       </div>
