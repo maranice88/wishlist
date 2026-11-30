@@ -78,7 +78,7 @@ const en: Record<string, string> = {
   'v.limit': "That's over the CHF {max} limit per guest.",
   'wl.emptyMine': "You haven't picked anything yet.", 'wl.empty': 'Nothing here yet.', 'wl.alreadyPicked': 'Already picked',
   'wl.youPicked': 'You picked {n}', 'wl.pickedByYou': 'Picked by you', 'wl.left': '{remaining} of {qty} left',
-  'wl.pick': 'Pick', 'wl.taken': 'Taken', 'wl.undo': 'Undo', 'wl.cantFind': "Can't find something?", 'wl.voucherInstead': 'Send a gift voucher instead',
+  'wl.pick': 'Pick', 'wl.view': 'View', 'wl.taken': 'Taken', 'wl.undo': 'Undo', 'wl.cantFind': "Can't find something?", 'wl.voucherInstead': 'Send a gift voucher instead',
   'wl.tabList': 'Wishlist', 'wl.tabVouchers': 'Vouchers', 'wl.tabMine': 'My picks',
 
   'item.removed': 'This item was removed.', 'item.backToList': 'Back to the list', 'prio.1': 'Nice to have', 'prio.2': 'Would love', 'prio.3': 'Top wish',
@@ -163,7 +163,7 @@ const de: Record<string, string> = {
   'v.limit': 'Das ist über dem Limit von CHF {max} pro Gast.',
   'wl.emptyMine': 'Du hast noch nichts ausgewählt.', 'wl.empty': 'Hier ist noch nichts.', 'wl.alreadyPicked': 'Schon vergeben',
   'wl.youPicked': 'Du hast {n} gewählt', 'wl.pickedByYou': 'Von dir gewählt', 'wl.left': '{remaining} von {qty} übrig',
-  'wl.pick': 'Wählen', 'wl.taken': 'Vergeben', 'wl.undo': 'Rückgängig', 'wl.cantFind': 'Nichts Passendes gefunden?', 'wl.voucherInstead': 'Schenk stattdessen einen Gutschein',
+  'wl.pick': 'Wählen', 'wl.view': 'Ansehen', 'wl.taken': 'Vergeben', 'wl.undo': 'Rückgängig', 'wl.cantFind': 'Nichts Passendes gefunden?', 'wl.voucherInstead': 'Schenk stattdessen einen Gutschein',
   'wl.tabList': 'Wunschliste', 'wl.tabVouchers': 'Gutscheine', 'wl.tabMine': 'Meine Auswahl',
 
   'item.removed': 'Dieser Artikel wurde entfernt.', 'item.backToList': 'Zurück zur Liste', 'prio.1': 'Wäre schön', 'prio.2': 'Wünschen wir uns', 'prio.3': 'Top-Wunsch',

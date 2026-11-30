@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, fmtPrice, getUser, logout, priceNum, voucherOnly, type EventData, type Item } from '../api';
+import { api, fmtPrice, getUser, logout, voucherOnly, type EventData, type Item } from '../api';
 import { ErrorNote, IconCheck, IconGift, IconHome, IconLogout, IconPhoto, IconSettings, LangSwitch, Loading, Screen, Sheet } from '../ui';
 import { useT } from '../i18n';
 
@@ -58,11 +58,9 @@ export function LimitSheet({ open, onClose, max }: { open: boolean; onClose: () 
 export default function Wishlist() {
   const { eventId } = useParams();
   const nav = useNavigate();
-  const { data, setData, error, setError, reload } = useEventData(eventId);
+  const { data, error } = useEventData(eventId);
   const [room, setRoom] = useState('All');
   const [onlyMine, setOnlyMine] = useState(false);
-  const [busy, setBusy] = useState('');
-  const [limitSheet, setLimitSheet] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const user = getUser();
   useEffect(() => {
@@ -86,26 +84,9 @@ export default function Wishlist() {
   const owner = data.event.title;
   const pct = data.stats.totalQty ? Math.round((data.stats.claimedQty / data.stats.totalQty) * 100) : 0;
 
-  const left = Math.max(0, Math.round(max - data.stats.spent));
-  async function toggle(item: Item) {
-    if (item.mine === 0 && max > 0) {
-      const unit = priceNum(item.price);
-      if (unit > 0 && unit > left) { setLimitSheet(true); return; }
-    }
-    setBusy(item.id); setError('');
-    try {
-      const updated = item.mine > 0 ? await unclaim(eventId!, item) : await claim(eventId!, item, 1);
-      setData((d) => d && { ...d, items: d.items.map((i) => (i.id === updated.id ? { ...i, ...updated } : i)) });
-      reload();
-    } catch (e) {
-      if (/limit/i.test((e as Error).message)) setLimitSheet(true); else setError((e as Error).message);
-      reload();
-    } finally { setBusy(''); }
-  }
 
   return (
     <Screen>
-      <LimitSheet open={limitSheet} onClose={() => setLimitSheet(false)} max={max} />
       <header className="photo-head">
         {photo && <img src={photo} alt="" />}
         <div className="scrim" />
@@ -164,11 +145,9 @@ export default function Wishlist() {
                 </div>
                 {pricey
                   ? <button className="pick taken" disabled>{t('wl.voucher')}</button>
-                  : it.qty > 1 && it.mine === 0 && !taken
-                  ? <Link to={href} className="pick">{t('wl.pick')}</Link>
-                  : <button className={`pick ${taken ? 'taken' : it.mine > 0 ? 'mine' : ''}`} disabled={taken || busy === it.id} onClick={() => toggle(it)}>
-                      {taken ? t('wl.taken') : busy === it.id ? '…' : it.mine > 0 ? t('wl.undo') : t('wl.pick')}
-                    </button>}
+                  : taken
+                  ? <button className="pick taken" disabled>{t('wl.taken')}</button>
+                  : <Link to={href} className={`pick ${it.mine > 0 ? 'mine' : ''}`}>{it.mine > 0 ? t('wl.yours') : t('wl.view')}</Link>}
               </div>
             </article>
           );
