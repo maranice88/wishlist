@@ -38,7 +38,7 @@ function Ring({ value, max, label, sub }: { value: number; max: number; label: s
     <div className="ring" role="img" aria-label={`${label} ${sub}`}>
       <svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true">
         <circle cx="36" cy="36" r={r} fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" strokeWidth="6" />
-        <circle className="glow" cx="36" cy="36" r={r} fill="none" stroke="var(--gold)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} transform="rotate(-90 36 36)" />
+        {pct > 0 && <circle className="glow" cx="36" cy="36" r={r} fill="none" stroke="var(--gold)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} transform="rotate(-90 36 36)" />}
       </svg>
       <div className="in"><b>{label}</b><span>{sub}</span></div>
     </div>
@@ -123,7 +123,7 @@ export default function Wishlist() {
             <h1>{owner}</h1>
             <span className="sub" style={{ marginTop: 4 }}>{t('wl.summary', { claimed: data.stats.claimedQty, total: data.stats.totalQty })}</span>
           </div>
-          <Ring value={data.stats.claimedQty} max={data.stats.totalQty} label={`${pct}%`} sub={t('wl.pickedShort')} />
+          <Ring value={data.stats.mine} max={Math.max(1, data.items.length)} label={String(data.stats.mine)} sub={t('wl.myPicks')} />
         </div>
       </header>
 
