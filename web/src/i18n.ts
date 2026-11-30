@@ -55,7 +55,7 @@ const en: Record<string, string> = {
   'wl.manage': 'Manage list', 'wl.picked': '{claimed} of {total} picked', 'wl.yourPicks': 'Your picks: {n}', 'wl.all': 'All',
   'wl.summary': '{claimed} of {total} gifts picked', 'wl.ofMax': 'of {max}', 'wl.each': 'each', 'wl.yours': 'Yours', 'wl.myPicks': 'My picks', 'wl.pickedShort': 'picked', 'wl.whose': "{name}'s",
   'item.why': 'Why we want it', 'item.within': 'within your CHF {max}', 'item.budgetAfter': 'Your budget after this pick', 'item.leftOf': 'CHF {left} of {max} left',
-  'th.title': 'Thank you, {name}!', 'th.body': "It's yours now. Everyone else sees it as taken.", 'th.surprise': " We won't know it was you until the day.",
+  'th.title': 'Thank you, {name}!', 'th.body': "It's yours now. Everyone else sees it as taken.", 'th.surprise': " Surprise mode is on, so we can't see who picked what 😉",
   'th.voucher': "We've noted your {amount} {store} voucher. That helps just as much.", 'th.deliver': 'Deliver or bring it to', 'th.copy': 'Copy', 'th.copied': 'Copied',
   'th.buyAt': 'Buy at {store} ↗', 'th.yourGifts': 'Your gifts for this list', 'th.back': 'Back to the list', 'th.undo': 'Changed your mind? Undo', 'th.another': 'Gift another voucher',
   'v.intro2': "For the bigger things we'll buy ourselves. Buy the voucher on the store's site, then tell us the amount here.", 'v.open': 'Open {store} gift cards ↗',
@@ -83,7 +83,7 @@ const en: Record<string, string> = {
 
   'item.removed': 'This item was removed.', 'item.backToList': 'Back to the list', 'prio.1': 'Nice to have', 'prio.2': 'Would love', 'prio.3': 'Top wish',
   'item.stillNeeded': '{remaining} of {qty} still needed', 'item.youBring': " · you're bringing {n}", 'item.note': 'Note:', 'item.where': 'Where to find it',
-  'item.view': 'View product ↗', 'item.yours': "It's yours — thank you!", 'item.othersSee': 'Others now see this as picked.', 'item.deliverTo': 'Deliver to:',
+  'item.view': 'View product ↗', 'item.yours': "It's yours — thank you!", 'item.othersSee': 'Others now see this as picked.', 'item.surprise': "Surprise mode is on, so we can't see who picked what 😉", 'item.deliverTo': 'Deliver to:',
   'item.takenBtn': 'Already picked by someone', 'item.howMany': 'How many', 'item.fewer': 'Fewer', 'item.more': 'More',
   'item.pickMore': 'Pick more', 'item.buy': "I'll gift this", 'item.undo': 'Undo my pick',
 
@@ -140,7 +140,7 @@ const de: Record<string, string> = {
   'wl.manage': 'Liste verwalten', 'wl.picked': '{claimed} von {total} gewählt', 'wl.yourPicks': 'Deine Auswahl: {n}', 'wl.all': 'Alle',
   'wl.summary': '{claimed} von {total} Geschenken gewählt', 'wl.ofMax': 'von {max}', 'wl.each': 'pro Stück', 'wl.yours': 'Deins', 'wl.myPicks': 'Meine Auswahl', 'wl.pickedShort': 'gewählt', 'wl.whose': 'Von {name}',
   'item.why': 'Darum wünschen wir es uns', 'item.within': 'innerhalb deiner CHF {max}', 'item.budgetAfter': 'Dein Budget nach dieser Auswahl', 'item.leftOf': 'Noch CHF {left} von {max}',
-  'th.title': 'Danke, {name}!', 'th.body': 'Es gehört jetzt dir. Alle anderen sehen es als vergeben.', 'th.surprise': ' Wir erfahren erst am grossen Tag, dass du es warst.',
+  'th.title': 'Danke, {name}!', 'th.body': 'Es gehört jetzt dir. Alle anderen sehen es als vergeben.', 'th.surprise': ' Überraschungsmodus ist an, wir sehen also nicht, wer was gewählt hat 😉',
   'th.voucher': 'Wir haben deinen {store}-Gutschein über {amount} notiert. Das hilft genauso.', 'th.deliver': 'Liefern oder mitbringen an', 'th.copy': 'Kopieren', 'th.copied': 'Kopiert',
   'th.buyAt': 'Bei {store} kaufen ↗', 'th.yourGifts': 'Deine Geschenke für diese Liste', 'th.back': 'Zurück zur Liste', 'th.undo': 'Doch nicht? Rückgängig', 'th.another': 'Noch einen Gutschein schenken',
   'v.intro2': 'Für die grösseren Dinge, die wir selbst kaufen. Kauf den Gutschein auf der Website des Ladens und sag uns hier den Betrag.', 'v.open': '{store}-Geschenkkarten öffnen ↗',
@@ -168,7 +168,7 @@ const de: Record<string, string> = {
 
   'item.removed': 'Dieser Artikel wurde entfernt.', 'item.backToList': 'Zurück zur Liste', 'prio.1': 'Wäre schön', 'prio.2': 'Wünschen wir uns', 'prio.3': 'Top-Wunsch',
   'item.stillNeeded': '{remaining} von {qty} werden noch gebraucht', 'item.youBring': ' · du bringst {n}', 'item.note': 'Hinweis:', 'item.where': 'Wo es das gibt',
-  'item.view': 'Produkt ansehen ↗', 'item.yours': 'Es gehört dir – danke!', 'item.othersSee': 'Andere sehen es jetzt als vergeben.', 'item.deliverTo': 'Lieferadresse:',
+  'item.view': 'Produkt ansehen ↗', 'item.yours': 'Es gehört dir – danke!', 'item.othersSee': 'Andere sehen es jetzt als vergeben.', 'item.surprise': 'Überraschungsmodus ist an, wir sehen also nicht, wer was gewählt hat 😉', 'item.deliverTo': 'Lieferadresse:',
   'item.takenBtn': 'Schon von jemandem gewählt', 'item.howMany': 'Wie viele', 'item.fewer': 'Weniger', 'item.more': 'Mehr',
   'item.pickMore': 'Mehr nehmen', 'item.buy': 'Das schenke ich', 'item.undo': 'Auswahl zurücknehmen',
 

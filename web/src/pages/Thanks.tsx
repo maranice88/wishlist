@@ -44,7 +44,7 @@ export default function Thanks() {
           {p2 && <img src={p2} alt="" />}
         </div>
         <h1>{t('th.title', { name: first })}</h1>
-        <p className="lead">{voucher ? t('th.voucher', voucher) : <>{t('th.body')}{data.event.showClaimers ? '' : t('th.surprise')}</>}</p>
+        <p className="lead">{voucher ? t('th.voucher', voucher) : <>{t('th.body')}{data.event.surprise ? t('th.surprise') : ''}</>}</p>
       </div>
 
       {item && (

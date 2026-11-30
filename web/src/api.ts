@@ -4,6 +4,8 @@ export interface EventInfo {
   inviteCode?: string; showClaimers?: boolean; address?: string; ownerEmail?: string;
   /** CHF cap per guest (picks + vouchers); 0 = no limit */
   maxPerGuest: number;
+  /** true = owners cannot see who picked what */
+  surprise: boolean;
 }
 export interface Link { label: string; url: string }
 export interface Item {

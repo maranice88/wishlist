@@ -144,7 +144,7 @@ function photoUrl(key: string): string {
 }
 function publicEvent(e: EventMeta, manage: boolean) {
   return {
-    id: e.id, title: e.title, type: e.type, date: e.date, welcome: e.welcome, maxPerGuest: e.maxPerGuest || 0,
+    id: e.id, title: e.title, type: e.type, date: e.date, welcome: e.welcome, maxPerGuest: e.maxPerGuest || 0, surprise: !e.showClaimers,
     splashPhotos: (e.splashPhotos || []).map(photoUrl),
     ...(manage ? { inviteCode: e.inviteCode, showClaimers: e.showClaimers, address: e.address, ownerEmail: e.ownerEmail } : {}),
   };

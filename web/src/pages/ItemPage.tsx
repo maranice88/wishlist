@@ -87,7 +87,7 @@ export default function ItemPage() {
         {item.mine > 0 && (
           <div className="success">
             <b style={{ color: 'var(--green-dark)' }}>{t('item.yours')}</b><br />
-            {t('item.othersSee')}
+            {t('item.othersSee')}{data.event.surprise ? <><br />{t('item.surprise')}</> : null}
             {data.event.address ? <> {t('item.deliverTo')}<br /><span className="muted">{data.event.address}</span></> : null}
           </div>
         )}
