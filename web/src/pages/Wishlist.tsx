@@ -63,7 +63,13 @@ export default function Wishlist() {
   const [onlyMine, setOnlyMine] = useState(false);
   const [busy, setBusy] = useState('');
   const [limitSheet, setLimitSheet] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const user = getUser();
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 230);
+    on(); window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
   const t = useT();
 
   const rooms = useMemo(() => {
@@ -78,6 +84,7 @@ export default function Wishlist() {
   const max = data.event.maxPerGuest || 0;
   const photo = data.event.splashPhotos[0];
   const owner = data.event.title;
+  const pct = data.stats.totalQty ? Math.round((data.stats.claimedQty / data.stats.totalQty) * 100) : 0;
 
   const left = Math.max(0, Math.round(max - data.stats.spent));
   async function toggle(item: Item) {
@@ -116,15 +123,21 @@ export default function Wishlist() {
             <h1>{owner}</h1>
             <span className="sub" style={{ marginTop: 4 }}>{t('wl.summary', { claimed: data.stats.claimedQty, total: data.stats.totalQty })}</span>
           </div>
-          <Ring value={data.stats.claimedQty} max={data.stats.totalQty} label={`${data.stats.totalQty ? Math.round((data.stats.claimedQty / data.stats.totalQty) * 100) : 0}%`} sub={t('wl.pickedShort')} />
+          <Ring value={data.stats.claimedQty} max={data.stats.totalQty} label={`${pct}%`} sub={t('wl.pickedShort')} />
         </div>
       </header>
 
-      {rooms.length > 2 && (
-        <div className="chips" style={{ padding: '14px 16px 2px' }}>
-          {rooms.map(([r, n]) => <button key={r} className={`chip ${room === r ? 'on' : ''}`} onClick={() => setRoom(r)}>{r === 'All' ? t('wl.all') : r} · {n}</button>)}
+      <div className={`stick ${scrolled ? 'on' : ''}`}>
+        <div className="stick-title">
+          <b>{owner}</b>
+          <span className="pill soft">{pct}% · {data.stats.claimedQty}/{data.stats.totalQty}</span>
         </div>
-      )}
+        {rooms.length > 2 && (
+          <div className="chips">
+            {rooms.map(([r, n]) => <button key={r} className={`chip ${room === r ? 'on' : ''}`} onClick={() => setRoom(r)}>{r === 'All' ? t('wl.all') : r} · {n}</button>)}
+          </div>
+        )}
+      </div>
       {error && <div style={{ padding: '10px 20px 0' }}><ErrorNote error={error} /></div>}
 
       <div className="cards grow">
