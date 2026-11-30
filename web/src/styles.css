@@ -238,18 +238,20 @@ textarea.input { height: auto; padding: 12px 14px; resize: vertical; }
 .gl .faces { margin-top: auto; }
 .gl .faces img, .gl .faces .ph { width: 76px; height: 76px; }
 .gl .faces, .gl-eyebrow { position: relative; }
-.gl-eyebrow { margin: 18px 0 10px; text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .75); }
-.gl-name { position: relative; font-size: clamp(44px, 14vw, 72px); line-height: 1.02; color: #fff; display: flex; flex-wrap: wrap; justify-content: center; column-gap: .25em; row-gap: .05em; text-align: center; letter-spacing: -.02em; }
+.gl-eyebrow { margin: 18px 0 14px; text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .75); }
+.thanks h1.gl-name { position: relative; font-size: clamp(56px, 19vw, 96px); line-height: .98; color: #fff; display: flex; flex-wrap: wrap; justify-content: center; column-gap: .25em; row-gap: .05em; text-align: center; letter-spacing: -.02em; }
 .gl-name .w { display: inline-flex; white-space: nowrap; }
 .gl-name .w span { display: inline-block; opacity: 0; animation: gl-letter .75s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 55ms + .5s); }
 .gl.shine .gl-name .w span { background: linear-gradient(100deg, #fff 35%, var(--gold) 50%, #fff 65%); background-size: 320% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: gl-letter 0s both, gl-shine 1.6s ease-in-out .1s 1; }
 @keyframes gl-letter { 0% { opacity: 0; transform: translateY(.6em) rotate(-8deg) scale(.8); filter: blur(10px) } 60% { opacity: 1; filter: blur(0) } 100% { opacity: 1; transform: none } }
 @keyframes gl-shine { 0% { background-position: 120% 0 } 100% { background-position: -120% 0 } }
-.gl-msg, .gl-by, .gl-cta { position: relative; opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
-.gl-msg.in, .gl-by.in, .gl-cta.in { opacity: 1; transform: none; }
+.gl-msg, .gl-by { position: relative; opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.gl-msg.in, .gl-by.in { opacity: 1; transform: none; }
 .gl-msg { margin: 24px auto 0; font-size: 19px; line-height: 1.5; max-width: 320px; color: #fff; }
 .gl-by { margin: 10px 0 0; text-align: center; font-size: 13px; color: rgba(255, 255, 255, .7); transition-delay: .15s; }
-.gl-cta { margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+.gl-cta { position: sticky; bottom: 0; margin: auto -20px 0; padding: 24px 20px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; background: linear-gradient(180deg, rgba(38, 90, 65, 0) 0%, rgba(38, 90, 65, .9) 40%); }
+.gl.thanks { padding-bottom: 0; }
+.gl-cta .btn { animation: ob-rise .6s var(--ease) .9s both; }
 .gl-stars { position: absolute; inset: 0; pointer-events: none; }
 .gl-stars svg { position: absolute; width: 14px; height: 14px; fill: var(--gold); opacity: 0; animation: gl-twinkle 2.6s ease-in-out infinite; animation-delay: calc(var(--n) * .37s + 1.2s); top: calc(8% + var(--n) * 7%); left: calc(10% + (var(--n) * 37%) - (var(--n) * var(--n) * 5%)); }
 .gl-stars svg:nth-child(even) { width: 9px; height: 9px; fill: #fff; left: calc(80% - var(--n) * 9%); }

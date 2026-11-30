@@ -67,9 +67,9 @@ export default function GuestLink() {
       <p className={`lead gl-msg ${phase >= 1 ? 'in' : ''}`}>{data.guest.message || t('g.defaultMsg')}</p>
       <p className={`gl-by ${phase >= 1 ? 'in' : ''}`}>{t('g.by', { title: data.event.title })}</p>
 
-      <div className={`gl-cta ${phase >= 2 ? 'in' : ''}`}>
+      <div className="gl-cta">
         <ErrorNote error={error} />
-        <button className="btn light block" disabled={busy || phase < 2} onClick={enter}>{busy ? '…' : t('g.open')}</button>
+        <button className="btn light block" disabled={busy} onClick={enter}>{busy ? '…' : t('g.open')}</button>
       </div>
     </Screen>
   );
