@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { priceNum, voucherOnly } from '../api';
+import { fmtPrice, priceNum, voucherOnly } from '../api';
 import { BackButton, ErrorNote, IconPhoto, Loading, Screen } from '../ui';
 import { LimitSheet, claim, tintFor, unclaim, useEventData } from './Wishlist';
 import { useT } from '../i18n';
@@ -23,7 +23,6 @@ export default function ItemPage() {
   const pricey = !taken && item.mine === 0 && voucherOnly(item.price, max);
   const n = Math.min(qty, maxQty);
   const unit = priceNum(item.price);
-  const leftAfter = max > 0 ? Math.round(max - data.stats.spent - unit * n) : 0;
   const ownerPhoto = data.event.splashPhotos[0];
 
   const left = Math.max(0, Math.round(max - data.stats.spent));
@@ -43,7 +42,7 @@ export default function ItemPage() {
 
   return (
     <Screen>
-      <LimitSheet open={limitSheet} onClose={() => setLimitSheet(false)} max={max} left={left} eventId={eventId!} hasStores={data.stores.length > 0} />
+      <LimitSheet open={limitSheet} onClose={() => setLimitSheet(false)} max={max} />
       <div className="hero" style={{ background: item.image ? '#fff' : tintFor(item.id) }}>
         {item.image ? <img src={item.image} alt={item.name} style={{ objectFit: 'contain' }} /> : <IconPhoto size={120} style={{ opacity: 0.3, color: 'var(--green)' }} />}
         <BackButton to={`/e/${eventId}`} label={t('backToList')} />
@@ -56,8 +55,7 @@ export default function ItemPage() {
           </div>
           <h1 style={{ fontSize: 26, lineHeight: 1.15 }}>{item.name}</h1>
           <div className="row" style={{ gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
-            {item.price && <span className="num" style={{ fontSize: 22, color: 'var(--green)' }}>{item.price}</span>}
-            {max > 0 && item.price && !pricey && <span className="small muted">{t('item.within', { max })}</span>}
+            {item.price && <span className="num" style={{ fontSize: 22, color: 'var(--green)' }}>{fmtPrice(item.price)}</span>}
           </div>
           {item.qty > 1 && <p className="small muted" style={{ margin: 0 }}>{t('item.stillNeeded', { remaining: item.remaining, qty: item.qty })}{item.mine ? t('item.youBring', { n: item.mine }) : ''}</p>}
         </div>
@@ -97,20 +95,11 @@ export default function ItemPage() {
       </div>
 
       <div className="bottom-bar" style={{ flexDirection: 'column', gap: 10 }}>
-        {!taken && !pricey && max > 0 && unit > 0 && item.mine === 0 && (
-          <>
-            <div className="row between small muted" style={{ fontSize: 12 }}>
-              <span>{t('item.budgetAfter')}</span>
-              <b style={{ color: leftAfter < 0 ? 'var(--red)' : 'var(--ink)' }}>{t('item.leftOf', { left: leftAfter, max })}</b>
-            </div>
-            <div className="progress slim"><div style={{ width: `${Math.min(100, Math.max(0, ((max - leftAfter) / max) * 100))}%` }} /></div>
-          </>
-        )}
         <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
           {taken ? (
             <button className="btn block" disabled>{t('item.takenBtn')}</button>
           ) : pricey ? (
-            <Link to={`/e/${eventId}/vouchers`} className="btn block">{t('item.chipIn')}</Link>
+            <button className="btn block" disabled>{t('item.chipIn', { max })}</button>
           ) : (
             <>
               {item.qty > 1 && item.remaining > 0 && (

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, getUser, logout, priceNum, voucherOnly, type EventData, type Item } from '../api';
+import { api, fmtPrice, getUser, logout, priceNum, voucherOnly, type EventData, type Item } from '../api';
 import { ErrorNote, IconCheck, IconGift, IconHome, IconLogout, IconPhoto, IconSettings, LangSwitch, Loading, Screen, Sheet } from '../ui';
 import { useT } from '../i18n';
 
@@ -45,15 +45,12 @@ function Ring({ value, max, label, sub }: { value: number; max: number; label: s
   );
 }
 
-/** "That's over your CHF 200" with what's left and the voucher way out. */
-export function LimitSheet({ open, onClose, max, left, eventId, hasStores }: { open: boolean; onClose: () => void; max: number; left: number; eventId: string; hasStores: boolean }) {
+/** The limit is a quiet guardrail: this is the only place guests ever see it, and it never asks them to spend more. */
+export function LimitSheet({ open, onClose, max }: { open: boolean; onClose: () => void; max: number }) {
   const t = useT();
   return (
-    <Sheet open={open} onClose={onClose} title={t('lim.title', { max })} actions={<>
-      {hasStores && left > 0 && <Link to={`/e/${eventId}/vouchers`} className="btn block" onClick={onClose}>{t('lim.voucher')}</Link>}
-      <button className={`btn block ${hasStores && left > 0 ? 'secondary' : ''}`} onClick={onClose}>{t('lim.ok')}</button>
-    </>}>
-      {left > 0 ? t('lim.body', { left }) : t('lim.none', { max })}
+    <Sheet open={open} onClose={onClose} title={t('lim.title', { max })} actions={<button className="btn block" onClick={onClose}>{t('lim.ok')}</button>}>
+      {t('lim.body', { max })}
     </Sheet>
   );
 }
@@ -101,7 +98,7 @@ export default function Wishlist() {
 
   return (
     <Screen>
-      <LimitSheet open={limitSheet} onClose={() => setLimitSheet(false)} max={max} left={left} eventId={eventId!} hasStores={data.stores.length > 0} />
+      <LimitSheet open={limitSheet} onClose={() => setLimitSheet(false)} max={max} />
       <header className="photo-head">
         {photo && <img src={photo} alt="" />}
         <div className="scrim" />
@@ -119,9 +116,7 @@ export default function Wishlist() {
             <h1>{owner}</h1>
             <span className="sub" style={{ marginTop: 4 }}>{t('wl.summary', { claimed: data.stats.claimedQty, total: data.stats.totalQty })}</span>
           </div>
-          {max > 0
-            ? <Ring value={data.stats.spent} max={max} label={String(Math.round(data.stats.spent))} sub={t('wl.ofMax', { max })} />
-            : <Ring value={data.stats.claimedQty} max={data.stats.totalQty} label={String(data.stats.mine)} sub={t('wl.myPicks')} />}
+          <Ring value={data.stats.claimedQty} max={data.stats.totalQty} label={`${data.stats.totalQty ? Math.round((data.stats.claimedQty / data.stats.totalQty) * 100) : 0}%`} sub={t('wl.pickedShort')} />
         </div>
       </header>
 
@@ -152,10 +147,10 @@ export default function Wishlist() {
                 <div className="meta">
                   <span className="eyebrow">{it.room}</span>
                   <Link to={href} className="name">{it.name}</Link>
-                  {it.price && <span className="price">{it.price}{it.qty > 1 && <> <small>{t('wl.each')}</small></>}</span>}
+                  {it.price && <span className="price">{fmtPrice(it.price)}{it.qty > 1 && <> <small>{t('wl.each')}</small></>}</span>}
                 </div>
                 {pricey
-                  ? <Link to={`/e/${eventId}/vouchers`} className="pick">{t('wl.voucher')}</Link>
+                  ? <button className="pick taken" disabled>{t('wl.voucher')}</button>
                   : it.qty > 1 && it.mine === 0 && !taken
                   ? <Link to={href} className="pick">{t('wl.pick')}</Link>
                   : <button className={`pick ${taken ? 'taken' : it.mine > 0 ? 'mine' : ''}`} disabled={taken || busy === it.id} onClick={() => toggle(it)}>

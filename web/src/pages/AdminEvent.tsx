@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, priceNum, uploadPhoto, voucherOnly, type Store } from '../api';
+import { api, fmtPrice, priceNum, uploadPhoto, voucherOnly, type Store } from '../api';
 import { BackButton, ErrorNote, Loading, Screen, Thumb } from '../ui';
 import { tintFor } from './Wishlist';
 import { useEventData } from './Wishlist';
@@ -159,7 +159,7 @@ export default function AdminEvent() {
                 <div style={{ width: 44, height: 44, borderRadius: 10, background: tintFor(it.id), overflow: 'hidden', flexShrink: 0 }}>{it.image ? <Thumb src={it.image} seed={it.id} size={44} /> : null}</div>
                 <div className="info">
                   <span className="name" style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{it.name}</span>
-                  <span className="tiny">{it.price ? `${it.price} · ` : ''}{it.room}{it.priority === 3 ? ` · ${t('prio.3')}` : ''}{pricey ? ` · ${t('a.aboveLimit', { max: data.event.maxPerGuest })}` : ''}</span>
+                  <span className="tiny">{it.price ? `${fmtPrice(it.price)} · ` : ''}{it.room}{it.priority === 3 ? ` · ${t('prio.3')}` : ''}{pricey ? ` · ${t('a.aboveLimit', { max: data.event.maxPerGuest })}` : ''}</span>
                   {it.claimers?.length ? <span className="tiny">{t('a.by', { names: it.claimers.map((c) => `${c.name}${it.qty > 1 ? ` (${c.qty})` : ''}`).join(', ') })}</span> : null}
                 </div>
                 {pricey ? <span className="pill">{t('a.voucherOnly')}</span>

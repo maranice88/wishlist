@@ -22,11 +22,9 @@ export default function Vouchers() {
   const store = stores[storeIdx];
   const max = data.event.maxPerGuest || 0;
   const left = Math.max(0, Math.round(max - data.stats.spent));
-  const quick = [20, 50, 100].filter((n) => max === 0 || n < left);
-  // default: what fits. With a limit, the biggest quick amount under what's left (or everything left); without, CHF 100.
-  const value = amount ?? (max > 0 ? (quick[quick.length - 1] ?? left) : 100);
+  const quick = [20, 50, 100];
+  const value = amount ?? 50;
   const over = max > 0 && value > left;
-  const picked = Math.round(data.stats.spent);
 
   async function send() {
     if (!store || value <= 0 || over) return;
@@ -77,22 +75,10 @@ export default function Vouchers() {
               </div>
               <div className="chips" style={{ justifyContent: 'center' }}>
                 {quick.map((n) => <button key={n} type="button" className={`chip ${value === n ? 'on' : ''}`} onClick={() => setAmount(n)}>{n}</button>)}
-                {max > 0 && left > 0 && <button type="button" className={`chip ${value === left ? 'on' : ''}`} onClick={() => setAmount(left)}>{t('v.allLeft', { n: left })}</button>}
               </div>
             </div>
 
-            {max > 0 && (
-              <div className="stack" style={{ gap: 6 }}>
-                <div className="row between small muted" style={{ fontSize: 12 }}>
-                  <span>{t('v.yourBudget', { max })}</span>
-                  <b style={{ color: over ? 'var(--red)' : 'var(--ink)' }}>{t('v.split', { picked, voucher: value })}</b>
-                </div>
-                <div className="progress split">
-                  <div style={{ width: `${Math.min(100, (picked / max) * 100)}%` }} />
-                  <div className="gold" style={{ width: `${Math.min(100 - Math.min(100, (picked / max) * 100), (value / max) * 100)}%` }} />
-                </div>
-              </div>
-            )}
+            {over && <p className="small" style={{ margin: 0, color: 'var(--red)' }}>{t('v.limit', { max })}</p>}
 
             <div className="field">
               <label className="eyebrow" htmlFor="msg">{t('v.card')}</label>

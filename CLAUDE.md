@@ -32,7 +32,9 @@ Claiming is a single conditional UpdateItem on the item (`qty = :qty AND claimed
 Personal links (`/g/:token`) log a named guest in without email as the synthetic user `guest:<guestId>` (same claims/vouchers/budget
 rules as everyone else; never an admin). Guests never receive other people's names. Owners get names only when `showClaimers` is on (surprise mode off).
 Per-guest limit: `maxPerGuest` (default 200 for new lists) caps a guest's picks × `priceNum(price)` plus their vouchers;
-items whose parsed price exceeds it are voucher-only. Prices stay free text, `priceNum` reads the first number.
+items whose parsed price exceeds it cannot be picked. The limit is a *quiet guardrail*: no budget meters, no "left to spend",
+no voucher nudges; guests only ever see it in the bottom sheet when a pick would cross it. Prices stay free text (`priceNum`
+reads the first number, `fmtPrice` shows bare numbers as CHF).
 
 ## Commands
 - API tests: `cd api && npm test` (dynalite in-memory DynamoDB). Must pass before deploying.

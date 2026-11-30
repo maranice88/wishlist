@@ -22,6 +22,8 @@ export function priceNum(s: string): number {
   const m = (s || '').replace(/['’\s]/g, '').replace(',', '.').match(/\d+(?:\.\d+)?/);
   return m ? Number(m[0]) : 0;
 }
+/** "107" -> "CHF 107"; anything already carrying a currency or words is left as typed. */
+export const fmtPrice = (s: string) => (/^\s*\d+(?:[.,]\d+)?\s*$/.test(s || '') ? `CHF ${s.trim()}` : (s || ''));
 /** True when one unit of this item costs more than the per-guest cap, so only vouchers can help. */
 export const voucherOnly = (price: string, max: number) => max > 0 && priceNum(price) > max;
 

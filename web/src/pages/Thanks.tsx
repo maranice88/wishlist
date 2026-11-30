@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { getUser } from '../api';
+import { fmtPrice, getUser } from '../api';
 import { IconPhoto, Loading, Screen } from '../ui';
 import { tintFor, unclaim, useEventData } from './Wishlist';
 import { useT } from '../i18n';
@@ -20,7 +20,6 @@ export default function Thanks() {
   const voucher = q.get('amount') ? { amount: q.get('amount')!, store: q.get('store') || '' } : null;
   const first = getUser()?.name?.trim().split(/\s+/)[0] || '';
   const [p1, p2] = data.event.splashPhotos;
-  const max = data.event.maxPerGuest || 0;
   const link = item?.links[0];
 
   async function copy() {
@@ -56,7 +55,7 @@ export default function Thanks() {
             </div>
             <div className="stack" style={{ gap: 3, minWidth: 0 }}>
               <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.25 }}>{item.name}</span>
-              <span className="small muted">{item.room}{item.price ? ` · ${item.price}` : ''}</span>
+              <span className="small muted">{item.room}{item.price ? ` · ${fmtPrice(item.price)}` : ''}</span>
             </div>
           </div>
           {data.event.address && (
@@ -75,12 +74,6 @@ export default function Thanks() {
         </div>
       )}
 
-      {max > 0 && (
-        <div className="budget rise d2" style={{ marginTop: 16 }}>
-          <div className="row between"><span>{t('th.yourGifts')}</span><b style={{ color: '#fff' }}>CHF {Math.round(data.stats.spent)} / {max}</b></div>
-          <div className="progress slim"><div style={{ width: `${Math.min(100, (data.stats.spent / max) * 100)}%` }} /></div>
-        </div>
-      )}
 
       <div className="stack rise d3" style={{ marginTop: 'auto', paddingTop: 24, gap: 6 }}>
         <Link to={`/e/${eventId}`} className="btn light block">{t('th.back')}</Link>
